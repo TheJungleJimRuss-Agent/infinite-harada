@@ -312,7 +312,7 @@ export function FreeformCanvasScreen({ repo, mapId, onConverted }: {
               const card = dailyCards.get(g.id);
               const isDone = doneOf(g);
               const overdue = isOverdue(g.dueDate, isDone, today);
-              const status = isDone ? "done" : overdue ? "overdue" : st ? "progress" : "none";
+              const status = isDone ? "done" : overdue ? "overdue" : st && st.done > 0 ? "progress" : "none";
               const ratio = st ? st.done / st.total : 0;
               const btn = Math.min(44, c.h * 0.4);
               const showBtn = c.showText && editing?.goalId !== c.id;

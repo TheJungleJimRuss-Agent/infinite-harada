@@ -391,7 +391,7 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
               const card = g ? dailyCards.get(g.id) : undefined;
               const isDone = !!g && doneOf(g);
               const overdue = !!g && isOverdue(g.dueDate, isDone, today);
-              const status = !g ? "none" : isDone ? "done" : overdue ? "overdue" : st ? "progress" : "none";
+              const status = !g ? "none" : isDone ? "done" : overdue ? "overdue" : st && st.done > 0 ? "progress" : "none";
               const ratio = st ? st.done / st.total : 0;
               const statusStyle = {
                 "--ratio": `${Math.round(ratio * 100)}%`,
