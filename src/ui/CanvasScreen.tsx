@@ -452,7 +452,10 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
                   style={{ ...style, ...statusStyle, ...(g?.color ? { "--fill": `var(--fill-${g.color})` } : {}) } as React.CSSProperties}
                 >
                   {c.showText && !hidden && (
-                    <span className={placeholder ? "placeholder" : text ? "label" : "add"}>
+                    <span
+                      className={placeholder ? "placeholder" : text ? "label" : "add"}
+                      style={text || placeholder ? { WebkitLineClamp: Math.max(1, Math.floor((c.size - (Number(style.paddingTop) || 0) - (Number(style.paddingBottom) || 0)) / (Number(style.fontSize) * 1.15))) } : undefined}
+                    >
                       {text || placeholder || (c.size >= 40 ? "+" : "")}
                     </span>
                   )}
