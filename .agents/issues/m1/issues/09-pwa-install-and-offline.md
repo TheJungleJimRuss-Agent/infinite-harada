@@ -4,9 +4,9 @@
 
 **Blocked by:** 02 (Home screen and map management)
 
-**Status:** partial: all verified on device except update-toast-without-data-loss (needs a second deploy)
+**Status:** done (verified on Android device 2026-12-16)
 
 - [x] Passes installability on Android Chrome
 - [x] Loads and edits fully offline after first visit
-- [ ] Update toast appears for a new build and applies without data loss
+- [x] Update toast appears for a new build and applies without data loss
 - [x] Install nudge shown and dismissible
