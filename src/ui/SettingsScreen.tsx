@@ -119,6 +119,11 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
         </p>
       </section>
 
+      <section>
+        <h2>About</h2>
+        <p>Version {__APP_VERSION__}</p>
+      </section>
+
       {pending && (
         <Dialog title="Replace all data?" onClose={() => setPending(null)}>
           <p>

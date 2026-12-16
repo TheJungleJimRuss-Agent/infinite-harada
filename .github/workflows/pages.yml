@@ -27,6 +27,7 @@ jobs:
       - run: npm run build
         env:
           BASE_PATH: /infinite-harada/
+          APP_VERSION: build ${{ github.run_number }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
