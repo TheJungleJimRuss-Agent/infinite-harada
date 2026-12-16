@@ -84,11 +84,20 @@ async function loadMap(mapId) {
     await sleep(25);
   }
   const loadMs = Date.now() - t0;
+  await ev(`[...document.querySelectorAll('button')].filter(b=>b.textContent.trim()==='Dismiss').forEach(b=>b.click())`);
   await ev(RECORDER);
-  if (process.env.DBG) await ev(`window.__pe=[];for(const t of['pointerdown','pointerup','pointercancel','pointermove'])document.querySelector('.stage').addEventListener(t,e=>{window.__pe.push(t.slice(7,9)+e.pointerId+(t==='pointermove'?'@'+e.clientX.toFixed(0)+','+e.clientY.toFixed(0):''))},true)`);
+  if (process.env.DBG) await ev(`window.__pe=[];for(const t of['pointerdown','pointerup','pointercancel','pointermove'])document.querySelector('.stage').addEventListener(t,e=>{window.__pe.push(t.slice(7,9)+e.pointerId+(t==='pointerdown'?'['+(e.target.className||e.target.tagName)+']':'')+(t==='pointermove'?'@'+e.clientX.toFixed(0)+','+e.clientY.toFixed(0):''))},true)`);
   await sleep(400);
   return loadMs;
 }
+
+/**
+ * Page-side helper source: `dist(px,py)` = distance from a point to the nearest done/details button or the top bar
+ * (Chrome retargets touches to nearby buttons, and those swallow pointerdown). `free` = dist >= 16.
+ */
+const FREE_SRC = `const B=[...document.querySelectorAll('[data-done-btn],[data-details-btn],.canvas-bar,.pwa-stack')].map(e=>e.getBoundingClientRect());
+const dist=(px,py)=>{let m=1e9;for(const r of B){const dx=Math.max(r.left-px,0,px-r.right),dy=Math.max(r.top-py,0,py-r.bottom);const d=Math.hypot(dx,dy);if(d<m)m=d}return m};
+const free=(px,py)=>dist(px,py)>=16;`;
 
 const counts = () => ev(`(()=>{const s=document.querySelector('.stage');return{all:s.querySelectorAll('*').length,cells:s.querySelectorAll('.cell').length,blocks:s.querySelectorAll('.block').length}})()`);
 
@@ -157,9 +166,12 @@ async function zoomFrames(cfg, x, y, n, dir) {
     return;
   }
   let left = n;
+  // Fingers must land off the done/details buttons (those swallow pointerdown), so pick a free axis.
+  const ang = await ev(`(()=>{${FREE_SRC}
+    for(let a=0;a<180;a+=15){const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);if(free(${x}-20*c,${y}-20*s)&&free(${x}+20*c,${y}+20*s))return a*Math.PI/180}return 0})()`);
   while (left > 0) {
     let d = dir > 0 ? 40 : 300;
-    const at = (dd) => [[x - dd / 2, y], [x + dd / 2, y]];
+    const at = (dd) => [[x - (dd / 2) * Math.cos(ang), y - (dd / 2) * Math.sin(ang)], [x + (dd / 2) * Math.cos(ang), y + (dd / 2) * Math.sin(ang)]];
     await touch("touchStart", at(d));
     for (let i = 0; i < 12 && left > 0; i++, left--) {
       await pace.tick();
@@ -172,8 +184,9 @@ async function zoomFrames(cfg, x, y, n, dir) {
 }
 
 /** A point near (x, y) that is not on a done/details button (those swallow pointerdown). */
-const freePoint = (x, y) => ev(`(()=>{for(let r=0;r<=150;r+=10)for(let a=0;a<(r?12:1);a++){const px=${x}+r*Math.cos(a*Math.PI/6),py=${y}+r*Math.sin(a*Math.PI/6);
-  const e=document.elementFromPoint(px,py);if(e&&!e.closest('[data-done-btn],[data-details-btn],.canvas-bar,.sheet,dialog'))return[px,py]}return[${x},${y}]})()`);
+const freePoint = (x, y) => ev(`(()=>{${FREE_SRC}let best=[${x},${y}],bd=dist(${x},${y});if(bd>=24)return best;
+  for(let r=10;r<=200;r+=10)for(let a=0;a<16;a++){const px=${x}+r*Math.cos(a*Math.PI/8),py=${y}+r*Math.sin(a*Math.PI/8);
+  if(px>20&&py>90&&px<innerWidth-20&&py<innerHeight-20){const d=dist(px,py);if(d>bd){bd=d;best=[px,py];if(d>=24)return best}}}return best})()`);
 
 /** Pan so the viewport point (px, py) moves to (tx, ty). Touch/mouse drags of <= 250 px. */
 async function panBy(cfg, dx, dy, from0) {
@@ -206,12 +219,12 @@ async function runDataset(cfg, ds) {
   if (process.env.EXP) {
     const ctr = await ev(`(()=>{const r=document.querySelector('.stage .cell.center').getBoundingClientRect();return[Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()`);
     const show = async (l) => console.log("EXP", l, JSON.stringify(await ev(`(()=>{const r=document.querySelector('.stage .cell.center').getBoundingClientRect();return[Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()`)));
-    await show("start");
-    await panBy(cfg, -60, 0, mid); await show("pan -60");
-    await ev("window.__pe.length=0"); await panBy(cfg, -60, 0, mid); await show("pan -60 again"); console.log("EXP pe", JSON.stringify(await ev("window.__pe")));
-    await zoomFrames(cfg, mid[0], mid[1], 4, +1); await show("pinch 4");
-    await panBy(cfg, 60, 0, mid); await show("pan +60 after pinch");
-    await panBy(cfg, 60, 0, mid); await show("pan +60 again");
+    for (let i = 0; i < 3; i++) {
+      const near = () => ev(`(()=>{const c=[...document.querySelectorAll('.stage [data-key]')].map(e=>{const r=e.getBoundingClientRect();return{k:e.dataset.key.slice(-4),x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),w:Math.round(r.width)}});return c.sort((a,b)=>Math.hypot(a.x-${mid[0]},a.y-${mid[1]})-Math.hypot(b.x-${mid[0]},b.y-${mid[1]})).slice(0,2)})()`);
+      console.log("EXP before", i, JSON.stringify(await near()));
+      await zoomFrames(cfg, mid[0], mid[1], 4, +1);
+      console.log("EXP after ", i, JSON.stringify(await near()));
+    }
     void ctr; return { scenarios: [], domByLevel: [] };
   }
   const out = { loadMs, depth: path.length - 1, scenarios: [], domByLevel: [] };
@@ -246,11 +259,15 @@ async function runDataset(cfg, ds) {
           tx += ((gi % 3) - 1) * cw; ty += (Math.floor(gi / 3) - 1) * cw; cw *= 0.92 / 3;
         }
         if (Math.hypot(tx - cx, ty - cy) > 40 && cw < 1e5) {
+          if (process.env.DBG) await ev('window.__pe.length=0');
           await panBy(cfg, cx - tx, cy - ty, [cx, cy]);
+          if (process.env.DBG && guard > 3) console.log('   PANPE', JSON.stringify(await ev('window.__pe')));
           if (process.env.DBG) { const q = await probe(path, k); console.log('   panned', Math.round(cx - tx), Math.round(cy - ty), 'now', JSON.stringify(q && { j: q.j, x: Math.round(q.x), y: Math.round(q.y), w: Math.round(q.w) })); }
           continue;
         }
+        if (process.env.DBG) await ev('window.__pe.length=0');
         await zoomFrames(cfg, cx, cy, cfg.touch ? 4 : 1, +1);
+        if (process.env.DBG && guard < 4) { const q = await probe(path, k); console.log('   zoomed at', cx, cy, 'now', JSON.stringify(q && { x: Math.round(q.x), y: Math.round(q.y), w: Math.round(q.w) }), JSON.stringify(await ev('window.__pe'))); }
         events++;
         if (events % 6 === 0) { const c = await counts(); for (const key of Object.keys(peak)) peak[key] = Math.max(peak[key], c[key]); }
       }
