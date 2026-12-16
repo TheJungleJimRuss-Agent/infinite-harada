@@ -134,12 +134,12 @@ describe("Today", () => {
     render(<TodayScreen repo={repo} />);
     const group = await screen.findByRole("group", { name: "Morning" });
     expect(screen.getByRole("region", { name: "Life" })).toBeTruthy();
-    expect(within(group).getByText("0/2")).toBeTruthy();
+    expect(within(group).getByText("0/2", { selector: ".today-count" })).toBeTruthy();
     await user.click(within(group).getByRole("checkbox", { name: "Stretch" }));
-    await within(group).findByText("1/2");
+    await within(group).findByText("1/2", { selector: ".today-count" });
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([{ goalId: "a", date: today }]));
     await user.click(within(group).getByRole("checkbox", { name: "Stretch" }));
-    await within(group).findByText("0/2");
+    await within(group).findByText("0/2", { selector: ".today-count" });
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([]));
   });
 
@@ -151,10 +151,10 @@ describe("Today", () => {
     const box = await screen.findByRole("checkbox", { name: "a" });
     await user.click(box);
     await screen.findByText(/disk full/);
-    expect((screen.getByRole("checkbox", { name: "a" }) as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByRole("checkbox", { name: "a" }).getAttribute("aria-checked")).toBe("false");
   });
 
-  it("shows a nested Daily goal as a read-only derived item that expands to its own checklist", async () => {
+  it("shows a nested Daily goal as a read-only derived cell with its own mandala below, all levels visible", async () => {
     await seed("mandala", [
       goal("r", null, 0, { text: "Morning" }), goal("n", "r", 0, { text: "Evening" }), goal("o", "r", 1, { text: "Plain" }),
       goal("n1", "n", 0, { text: "Teeth" }),
@@ -162,14 +162,28 @@ describe("Today", () => {
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
     const group = await screen.findByRole("group", { name: "Morning" });
-    expect(within(group).getByText("0/2")).toBeTruthy();
-    const derived = within(group).getByRole("checkbox", { name: /Evening/ }) as HTMLInputElement;
-    expect(derived.disabled).toBe(true);
-    expect(derived.checked).toBe(false);
-    await user.click(within(group).getByRole("button", { name: /Evening/ }));
+    expect(within(group).getByText("0/2", { selector: ".today-count" })).toBeTruthy();
+    const derived = within(group).getByRole("checkbox", { name: /Evening/ });
+    expect(derived.getAttribute("aria-disabled")).toBe("true");
+    expect(derived.getAttribute("aria-checked")).toBe("false");
     await user.click(within(group).getByRole("checkbox", { name: "Teeth" }));
-    await waitFor(() => expect((within(group).getByRole("checkbox", { name: /Evening/ }) as HTMLInputElement).checked).toBe(true));
-    expect(within(group).getByText("1/2")).toBeTruthy();
+    await waitFor(() => expect(within(group).getByRole("checkbox", { name: /Evening/ }).getAttribute("aria-checked")).toBe("true"));
+    expect(within(group).getByText("1/2", { selector: ".today-count" })).toBeTruthy();
+  });
+
+  it("draws a Free-form goal as a tree and a Mandala goal as a 3x3 grid", async () => {
+    await seed("freeform", [goal("r", null, 0, { text: "Morning" }), goal("a", "r", 0, { text: "Stretch" }), goal("a1", "a", 0, { text: "Hamstrings" })], ["r"]);
+    const { container } = render(<TodayScreen repo={repo} />);
+    const group = await screen.findByRole("group", { name: "Morning" });
+    expect(container.querySelector(".dm-tree")).toBeTruthy();
+    expect(container.querySelector(".dm-grid")).toBeNull();
+    expect(within(group).getByText("Hamstrings")).toBeTruthy(); // below a plain item: shown for context, not checkable
+    expect(within(group).queryByRole("checkbox", { name: "Hamstrings" })).toBeNull();
+    cleanup();
+    await repo.saveMap({ id: "m", title: "Life", mode: "mandala", rootGoalId: "r", createdAt: 1, updatedAt: 1 });
+    const again = render(<TodayScreen repo={repo} />);
+    await screen.findByRole("group", { name: "Morning" });
+    expect(again.container.querySelector(".dm-grid")?.children).toHaveLength(9);
   });
 
   it("treats a Daily goal without children as a single checkbox, and omits goals not due", async () => {
@@ -182,7 +196,7 @@ describe("Today", () => {
     expect(screen.queryByRole("group", { name: "Never due" })).toBeNull();
     await user.click(within(group).getByRole("checkbox", { name: "Meditate" }));
     await waitFor(async () => expect(await repo.listDailyChecks("r")).toHaveLength(1));
-    expect(within(group).getByText("1/1")).toBeTruthy();
+    expect(within(group).getByText("1/1", { selector: ".today-count" })).toBeTruthy();
   });
 
   it("shows an empty state", async () => {

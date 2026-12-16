@@ -282,3 +282,24 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; background: var(--bg); border-top: 1px solid var(--line); }
 .tab { flex: 1; display: flex; align-items: center; justify-content: center; min-width: 0; color: var(--ink-soft); text-decoration: none; }
 .tab.current { color: var(--accent); }
+
+/* Today: Daily goals drawn as their own map */
+.dm-block { display: flex; flex-direction: column; gap: 10px; }
+.dm-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: min(100%, 360px); aspect-ratio: 1; margin: 0 auto; }
+.dm-subs { display: flex; flex-direction: column; gap: 12px; padding-left: 10px; border-left: 3px solid var(--line); }
+.dm-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 44px; padding: 4px; font: inherit; text-align: center; line-height: 1.15; color: var(--ink); background: var(--waffle); border: 1px solid var(--line); border-radius: 8px; box-shadow: inset 0 2px 5px var(--waffle-pocket); overflow: hidden; }
+.dm-cell.center { background: var(--butter); border-color: var(--accent); font-weight: 600; }
+.dm-cell.empty { background: color-mix(in srgb, var(--waffle) 40%, var(--bg)); box-shadow: none; border-style: dashed; }
+.dm-cell.context { background: color-mix(in srgb, var(--waffle) 55%, var(--bg)); color: var(--ink-soft); }
+.dm-cell.check { cursor: pointer; touch-action: manipulation; }
+.dm-cell.derived { cursor: default; }
+.dm-cell.checked { background: color-mix(in srgb, var(--done) 22%, var(--surface)); border-color: var(--done); border-width: 2px; }
+.dm-cell.checked .dm-text { text-decoration: line-through; color: var(--ink-soft); }
+.dm-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; max-width: 100%; font-size: 0.85rem; }
+.dm-count { font-size: 0.75rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.dm-tick { position: absolute; top: 2px; right: 4px; color: var(--done); font-weight: 700; line-height: 1; }
+.dm-tree { list-style: none; margin: 6px 0 0 14px; padding: 0 0 0 12px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+.dm-tree.root { margin: 0; padding: 0; border: 0; }
+.dm-tree .dm-cell { width: 100%; box-sizing: border-box; flex-direction: row; justify-content: space-between; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px; border-radius: 999px; text-align: left; }
+.dm-tree .dm-text { font-size: 0.95rem; }
+.dm-tree .dm-tick { position: static; }

@@ -5,6 +5,7 @@ import type { Goal, Map } from "../domain/types";
 import { navigate, routeHref } from "./useRoute";
 import { useDaily } from "./useDaily";
 import { useToday } from "./useToday";
+import { DailyMap } from "./DailyMap";
 
 /** One Checklist: ordinary items are checkboxes; nested Daily goals are read-only and expand to their own Checklist. */
 export function Checklist({ snap, goalId, today, onToggle, locked = false }: {
@@ -48,7 +49,7 @@ export function Checklist({ snap, goalId, today, onToggle, locked = false }: {
   );
 }
 
-/** Top-level Daily goals due today (with a requirement), grouped by Map, each with its Checklist. */
+/** Top-level Daily goals due today (with a requirement), grouped by Map, each drawn as its own mandala or tree. */
 export function TodayScreen({ repo }: { repo: Repository }) {
   const today = useToday();
   const [maps, setMaps] = useState<Map[] | null>(null);
@@ -112,7 +113,7 @@ export function TodayScreen({ repo }: { repo: Repository }) {
             return (
               <div key={g.id} className="today-goal" role="group" aria-label={name}>
                 <h3>{name}<span className="today-count">{p.checked}/{p.total}</span></h3>
-                <Checklist snap={snap} goalId={g.id} today={today} onToggle={(id) => daily.toggleCheck(id, today)} />
+                <DailyMap snap={snap} goal={g} today={today} mode={map.mode} onToggle={(id) => daily.toggleCheck(id, today)} />
               </div>
             );
           })}
