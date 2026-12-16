@@ -69,7 +69,7 @@ export function PwaPrompts() {
       )}
       {nudge.kind === "install" && (
         <div className="pwa-toast" role="region" aria-label="Install app">
-          <span>Install InfiniteHarada for offline use and safer storage.</span>
+          <span>Install Waffle Goals for offline use and safer storage.</span>
           <button className="btn primary" onClick={() => void nudge.install()}>Install</button>
           <button className="btn" onClick={nudge.dismiss}>Not now</button>
         </div>

@@ -1,15 +1,18 @@
 :root {
   color-scheme: light dark;
-  --bg: #f6f1e7;
-  --surface: #fdfaf3;
-  --ink: #2b2620;
-  --ink-soft: #5c5448;
-  --line: #ddd3c0;
-  --accent: #8a5a3c;
-  --accent-ink: #fffaf2;
-  --danger: #962f21;
-  --prog-pale: #ecd88a;
-  --prog-strong: #a87800;
+  --bg: #f8e7c2;
+  --surface: #fff3d6;
+  --ink: #3d2410;
+  --ink-soft: #704a28;
+  --line: #d4a85f;
+  --accent: #a85d1c;
+  --accent-ink: #fff7e6;
+  --danger: #ac2438;
+  --waffle: #f2c97c;
+  --waffle-pocket: rgb(140 80 20 / 0.28);
+  --butter: #fff0a6;
+  --prog-pale: #c8ccee;
+  --prog-strong: #4650b0;
   --done: #2e7d32;
   --done-ink: #ffffff;
   --fill-rose: #f6d5d0;
@@ -24,16 +27,19 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #1d1a16;
-    --surface: #27231e;
-    --ink: #ece4d4;
-    --ink-soft: #b8ae9d;
-    --line: #3d372f;
-    --accent: #d09a72;
-    --accent-ink: #1d1a16;
-    --danger: #ee9c8d;
-    --prog-pale: #6e5f26;
-    --prog-strong: #f0c53a;
+    --bg: #26170b;
+    --surface: #35210f;
+    --ink: #f6e2ba;
+    --ink-soft: #cfae7c;
+    --line: #5e3f1e;
+    --accent: #eaa54c;
+    --accent-ink: #26170b;
+    --danger: #ff8d9b;
+    --waffle: #6a4620;
+    --waffle-pocket: rgb(0 0 0 / 0.4);
+    --butter: #7a6420;
+    --prog-pale: #3b4078;
+    --prog-strong: #aab2f6;
     --done: #6cc070;
     --done-ink: #10240f;
     --fill-rose: #4a2b28;
@@ -85,9 +91,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab; }
 .stage:active { cursor: grabbing; }
 .cell, .block { position: absolute; pointer-events: none; }
-.cell { display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; line-height: 1.15; color: var(--ink); background: var(--surface); border: 1px solid var(--line); }
-.cell.center { background: color-mix(in srgb, var(--accent) 14%, var(--surface)); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); font-weight: 600; }
-.cell.empty { background: transparent; border-style: dashed; }
+.cell { display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; line-height: 1.15; color: var(--ink); background: var(--waffle); border: 1px solid var(--line); box-shadow: inset 0 2px 5px var(--waffle-pocket); }
+.cell.center { background: var(--butter); border-color: var(--accent); font-weight: 600; }
+.cell.empty { background: color-mix(in srgb, var(--waffle) 55%, var(--bg)); border-style: solid; }
 .cell .label, .cell .placeholder, .cell .add { max-width: 100%; max-height: 100%; overflow: hidden; overflow-wrap: break-word; }
 .cell .placeholder { color: var(--ink-soft); font-style: italic; font-weight: 400; }
 .cell .add { color: var(--ink-soft); opacity: 0.7; }

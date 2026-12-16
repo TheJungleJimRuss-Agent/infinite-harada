@@ -1,10 +1,10 @@
-// Generates public/icons/*.png (3x3 grid glyph, calm-paper palette). Run: node scripts/generate-icons.mjs
+// Generates public/icons/*.png (3x3 grid glyph, waffle palette). Run: node scripts/generate-icons.mjs
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 
-const BG = [0x8a, 0x5a, 0x3c]; // --accent
-const PAPER = [0xfd, 0xfa, 0xf3]; // --surface
-const CENTER = [0xf6, 0xe3, 0xc4];
+const BG = [0xa8, 0x5d, 0x1c]; // --accent (syrup)
+const PAPER = [0xf2, 0xc9, 0x7c]; // --waffle
+const CENTER = [0xff, 0xf0, 0xa6]; // --butter
 
 function crc32(buf) {
   let c, crc = ~0;

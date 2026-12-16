@@ -164,7 +164,7 @@ function InstallInfo() {
   if (event) {
     return (
       <>
-        <p>Install InfiniteHarada for offline use and safer storage.</p>
+        <p>Install Waffle Goals for offline use and safer storage.</p>
         <p><button className="btn primary" onClick={() => void runInstall()}>Install app</button></p>
       </>
     );

@@ -88,7 +88,7 @@ export function HomeScreen({ repo }: { repo: Repository }) {
   return (
     <main className="screen">
       <header className="bar">
-        <h1>InfiniteHarada</h1>
+        <h1>Waffle Goals</h1>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}
       {maps === null ? null : maps.length === 0 ? (

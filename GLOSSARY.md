@@ -1,4 +1,4 @@
-# InfiniteHarada
+# Waffle Goals
 
 A zoomable canvas of nested goals. A person breaks a big goal into smaller goals, and zooms in and out to move between levels.
 

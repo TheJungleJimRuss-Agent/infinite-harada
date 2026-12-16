@@ -64,7 +64,7 @@ function dailyError(input: Rec): string | null {
 
 /** Pure check of an already-parsed JSON value. Never touches storage. */
 export function validateBackup(input: unknown): ValidationResult {
-  if (!isRec(input)) return fail("This is not an InfiniteHarada backup file.");
+  if (!isRec(input)) return fail("This is not an Waffle Goals backup file.");
   if (!(typeof input.version === "number" && Number.isInteger(input.version) && input.version >= MIN_BACKUP_VERSION && input.version <= BACKUP_VERSION)) {
     return fail(input.version === undefined ? "The file has no version." : `Unsupported backup version ${String(input.version)} (expected ${BACKUP_VERSION}).`);
   }
@@ -101,7 +101,7 @@ export async function buildBackup(repo: Repository): Promise<BackupFile> {
 }
 
 export function backupFileName(now = new Date()): string {
-  return `infinite-harada-${now.toISOString().slice(0, 10)}.json`;
+  return `waffle-goals-${now.toISOString().slice(0, 10)}.json`;
 }
 
 /** Parses text and validates it; JSON syntax errors become a normal rejection. */

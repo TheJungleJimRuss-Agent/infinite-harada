@@ -7,6 +7,7 @@
 Plan M3: Supabase accounts and sync (last-write-wins per goal). Real-phone perf check of Free-form still pending (user).
 
 ## Active decisions
+- Brand: "Waffle Goals" (display name only). Waffle palette in src/styles.css (syrup accent, batter bg, blueberry progress). Internal ids kept on purpose: IndexedDB "infinite-harada", repo/Pages path /infinite-harada/.
 - Web PWA now, Capacitor later. Local-first, Supabase sync in M2/M3.
 - Per-map mode: Mandala (3x3) or Free-form.
 - Daily goals history model: per-date Checks (`DailyCheck`), a dated Schedule log per Daily goal (latest entry on or before a date applies; null = off), and RemovedItem records for deleted Checklist items. Past days never get rewritten. Pure logic in src/domain/daily.ts; date helpers in src/domain/dates.ts. Backups v3 carry this data; older backups' legacy routines are ignored on import (intentional, tested). Terms in GLOSSARY.md.
