@@ -8,6 +8,7 @@ import { GoalStatsScreen } from "./ui/GoalStatsScreen";
 import { StatisticsScreen } from "./ui/StatisticsScreen";
 import { CalendarScreen } from "./ui/CalendarScreen";
 import { TodayScreen } from "./ui/TodayScreen";
+import { TabBar } from "./ui/TabBar";
 import { useRoute } from "./ui/useRoute";
 
 export function App({ repo }: { repo: Repository }) {
@@ -29,5 +30,5 @@ function Screens({ repo }: { repo: Repository }) {
     route.name === "stats" ? <StatisticsScreen repo={repo} /> :
     route.name === "statsGoal" ? <GoalStatsScreen repo={repo} goalId={route.id} /> :
     <HomeScreen repo={repo} />;
-  return <><ErrorBanner />{screen}</>;
+  return <><ErrorBanner />{screen}{route.name !== "map" && <TabBar route={route} />}</>;
 }

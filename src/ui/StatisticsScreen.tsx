@@ -51,7 +51,6 @@ export function StatisticsScreen({ repo }: { repo: Repository }) {
   return (
     <main className="screen">
       <header className="bar">
-        <a className="icon-btn" href={routeHref.home} aria-label="Back">←</a>
         <h1>Statistics</h1>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}

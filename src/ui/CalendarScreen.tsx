@@ -65,7 +65,6 @@ export function CalendarScreen({ repo }: { repo: Repository }) {
   return (
     <main className="screen">
       <header className="bar">
-        <a className="icon-btn" href={routeHref.home} aria-label="Back">←</a>
         <h1>Calendar</h1>
         <button type="button" className="btn" onClick={() => goTo(monthOf(today))}>Today</button>
       </header>

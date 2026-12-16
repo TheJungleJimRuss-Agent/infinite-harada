@@ -6,7 +6,6 @@ import { checkForUpdate } from "../pwa/checkForUpdate";
 import { isIosSafari, isStandalone } from "../pwa/installNudge";
 import { runInstall, useInstallEvent } from "../pwa/installPrompt";
 import { Dialog } from "./Dialog";
-import { navigate, routeHref } from "./useRoute";
 
 const fmtBytes = (n?: number) => {
   if (n === undefined) return "unknown";
@@ -87,7 +86,6 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
   return (
     <main className="screen">
       <header className="bar">
-        <button type="button" className="icon-btn" aria-label="Back" onClick={() => navigate(routeHref.home)}>←</button>
         <h1>Settings</h1>
       </header>
 

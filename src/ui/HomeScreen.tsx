@@ -89,10 +89,6 @@ export function HomeScreen({ repo }: { repo: Repository }) {
     <main className="screen">
       <header className="bar">
         <h1>InfiniteHarada</h1>
-        <a className="btn today-link" href={routeHref.today}>Today</a>
-        <a className="btn today-link" href={routeHref.calendar}>Calendar</a>
-        <a className="btn today-link" href={routeHref.stats}>Stats</a>
-        <a className="icon-btn" href={routeHref.settings} aria-label="Settings">⚙</a>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}
       {maps === null ? null : maps.length === 0 ? (
