@@ -221,7 +221,7 @@ async function runDataset(cfg, ds) {
       for (let guard = 0; guard < 150; guard++) {
         const p = await probe(path, k);
         if (process.env.DBG) console.log('   dive', k, guard, JSON.stringify(p && { j: p.j, x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.w) }));
-        if (process.env.DBG && guard === 12) console.log('   PE', JSON.stringify(await ev('window.__pe.slice(-40)')));
+        if (process.env.DBG && guard === 12) console.log('   PE', JSON.stringify(await ev('window.__pe.filter(x=>!x.startsWith("mo")||Math.random()<0.15).slice(0,60)')));
         if (!p) break;
         if (guard === 149) { out.diveAborted = { level: k, p }; break; }
         if (p.j === k && p.w >= Math.min(p.sw, p.sh) * 0.6) break;
