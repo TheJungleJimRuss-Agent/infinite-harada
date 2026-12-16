@@ -7,6 +7,8 @@ export const CARD_H = 64;
 export const MIN_SCALE = 0.25;
 /** Gap between neighbouring cards (world units at scale 1; shrinks with the smaller card's scale). */
 const GAP = 12;
+/** Parent-to-child ring spacing as a share of the no-overlap circle distance; cards are wide, so the full circle is roomier than needed. */
+const RING_TIGHTNESS = 0.95;
 
 /** Depth scale: root 100%, children 50%, grandchildren 25%, then the 15% floor. */
 export function depthScale(depth: number): number {
@@ -107,7 +109,7 @@ export function computeLayout(goals: readonly Goal[], rootId: string): globalThi
   for (let d = 1; d < byDepth.length; d++) {
     const ring = byDepth[d];
     const same = minDist(d, d);
-    let r = prev + minDist(d - 1, d);
+    let r = prev + minDist(d - 1, d) * RING_TIGHTNESS;
     for (let i = 0; i < ring.length - 1 + (ring.length > 1 ? 1 : 0); i++) {
       const a = ring[i].mid, b = ring[(i + 1) % ring.length].mid;
       let gap = Math.abs(b - a);
