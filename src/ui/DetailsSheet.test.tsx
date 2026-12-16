@@ -99,3 +99,15 @@ describe("DetailsSheet", () => {
     expect(screen.getByRole("button", { name: "Expand" })).toBeTruthy();
   });
 });
+
+describe("DetailsSheet focus", () => {
+  it("keeps focus in Notes when the parent re-renders with a new onClose (soft keyboard resize)", async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} />);
+    const notes = screen.getByLabelText("Notes");
+    await user.click(notes);
+    await user.type(notes, "ab");
+    rerender(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} />);
+    expect(document.activeElement).toBe(notes);
+  });
+});
