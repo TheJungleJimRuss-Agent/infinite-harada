@@ -3,6 +3,8 @@ import { backupFileName, buildBackup, parseBackup, type DatabaseSnapshot } from 
 import { isPersisted, requestPersist, storageEstimate } from "../data/persist";
 import type { Repository } from "../data/repository";
 import { checkForUpdate } from "../pwa/checkForUpdate";
+import { isIosSafari, isStandalone } from "../pwa/installNudge";
+import { runInstall, useInstallEvent } from "../pwa/installPrompt";
 import { Dialog } from "./Dialog";
 import { navigate, routeHref } from "./useRoute";
 
@@ -122,6 +124,11 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
       </section>
 
       <section>
+        <h2>Install</h2>
+        <InstallInfo />
+      </section>
+
+      <section>
         <h2>About</h2>
         <p>Version {__APP_VERSION__}</p>
         <p>
@@ -149,4 +156,23 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
       )}
     </main>
   );
+}
+
+function InstallInfo() {
+  const event = useInstallEvent();
+  if (isStandalone(window.matchMedia("(display-mode: standalone)").matches, (navigator as { standalone?: boolean }).standalone)) {
+    return <p>Installed: you are using the app.</p>;
+  }
+  if (event) {
+    return (
+      <>
+        <p>Install InfiniteHarada for offline use and safer storage.</p>
+        <p><button className="btn primary" onClick={() => void runInstall()}>Install app</button></p>
+      </>
+    );
+  }
+  if (isIosSafari(navigator.userAgent, navigator.maxTouchPoints)) {
+    return <p>Tap the Share button in Safari, then "Add to Home Screen". The installed app is exempt from Safari deleting a website's data after 7 days without use.</p>;
+  }
+  return <p>Use your browser's menu and choose "Install app" or "Add to Home Screen". The browser has not offered an install button on this page.</p>;
 }

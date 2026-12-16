@@ -3,12 +3,8 @@ import { registerSW } from "virtual:pwa-register";
 import { checkForUpdate } from "./checkForUpdate";
 import { flushWrites } from "./flushWrites";
 import { dismiss, isDismissed, isIosSafari, isStandalone, nudgeKind } from "./installNudge";
+import { runInstall, useInstallEvent } from "./installPrompt";
 import "./pwa.css";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt(): Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
 
 function useServiceWorker() {
   const [needRefresh, setNeedRefresh] = useState(false);
@@ -33,21 +29,8 @@ function useServiceWorker() {
 }
 
 function useInstallNudge() {
-  const [event, setEvent] = useState<BeforeInstallPromptEvent | null>(null);
+  const event = useInstallEvent();
   const [hidden, setHidden] = useState(() => isDismissed(localStorage, Date.now()));
-  useEffect(() => {
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvent(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => setEvent(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
   const kind = nudgeKind({
     standalone: isStandalone(window.matchMedia("(display-mode: standalone)").matches, (navigator as { standalone?: boolean }).standalone),
     dismissed: hidden,
@@ -60,12 +43,7 @@ function useInstallNudge() {
       dismiss(localStorage, Date.now());
       setHidden(true);
     },
-    install: async () => {
-      if (!event) return;
-      await event.prompt();
-      await event.userChoice;
-      setEvent(null);
-    },
+    install: runInstall,
   };
 }
 
