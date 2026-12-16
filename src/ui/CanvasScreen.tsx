@@ -107,14 +107,20 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
   }, [mapId, requestRender]);
 
   const loaded = map != null;
+  const editingRef = useRef<Editing | null>(null);
+  editingRef.current = editing;
+  const measureRef = useRef<() => void>(() => {});
   // Track the stage size.
   useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
     const measure = () => {
+      // The soft keyboard shrinks the stage; re-measuring mid-edit would cull the cell under the keyboard and close the editor.
+      if (editingRef.current) return;
       const r = el.getBoundingClientRect();
       setSize((o) => (o && o.w === r.width && o.h === r.height ? o : { w: r.width, h: r.height }));
     };
+    measureRef.current = measure;
     measure();
     if (typeof ResizeObserver === "undefined") {
       window.addEventListener("resize", measure);
@@ -138,8 +144,8 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
   cellsRef.current = cells;
 
   // ---- editing -----------------------------------------------------------
-  const editingRef = useRef<Editing | null>(null);
-  editingRef.current = editing;
+  // Catch up on any resize that happened while editing.
+  useEffect(() => { if (!editing) measureRef.current(); }, [editing]);
 
   const openEditor = useCallback((c: VisibleCell) => {
     const g = c.goalId ? byId.get(c.goalId) : undefined;
