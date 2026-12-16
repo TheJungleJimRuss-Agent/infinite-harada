@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { registerSW } from "virtual:pwa-register";
+import { checkForUpdate } from "./checkForUpdate";
 import { flushWrites } from "./flushWrites";
 import { dismiss, isDismissed, isIosSafari, isStandalone, nudgeKind } from "./installNudge";
 import "./pwa.css";
@@ -22,6 +23,11 @@ function useServiceWorker() {
       await flushWrites();
       await updateSW(true);
     });
+    // An installed app resumes without a page load, so the browser never re-checks for a new
+    // version on its own; check whenever the app comes back to the foreground.
+    const onVisible = () => { if (document.visibilityState === "visible") void checkForUpdate().catch(() => {}); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
   }, []);
   return { needRefresh, offlineReady, dismissOffline: () => setOfflineReady(false), dismissUpdate: () => setNeedRefresh(false), update };
 }

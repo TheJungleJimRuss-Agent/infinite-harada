@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { backupFileName, buildBackup, parseBackup, type DatabaseSnapshot } from "../data/backup";
 import { isPersisted, requestPersist, storageEstimate } from "../data/persist";
 import type { Repository } from "../data/repository";
+import { checkForUpdate } from "../pwa/checkForUpdate";
 import { Dialog } from "./Dialog";
 import { navigate, routeHref } from "./useRoute";
 
@@ -27,6 +28,7 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [pending, setPending] = useState<{ snapshot: DatabaseSnapshot; name: string } | null>(null);
+  const [updateMsg, setUpdateMsg] = useState<string | null>(null);
   const [persisted, setPersisted] = useState<boolean | undefined>(undefined);
   const [denied, setDenied] = useState(false);
   const [estimate, setEstimate] = useState<{ usage?: number; quota?: number } | undefined>(undefined);
@@ -122,6 +124,15 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
       <section>
         <h2>About</h2>
         <p>Version {__APP_VERSION__}</p>
+        <p>
+          <button className="btn" onClick={() => {
+            setUpdateMsg("Checking...");
+            checkForUpdate()
+              .then((r) => setUpdateMsg(r === "unsupported" ? "Updates are not available here." : "Checked. A prompt appears if a new version is found."))
+              .catch(() => setUpdateMsg("Could not check. Are you offline?"));
+          }}>Check for updates</button>{" "}
+          {updateMsg && <span role="status">{updateMsg}</span>}
+        </p>
       </section>
 
       {pending && (
