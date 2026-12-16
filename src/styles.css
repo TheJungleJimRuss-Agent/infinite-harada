@@ -13,6 +13,8 @@
   --butter: #fff0a6;
   --prog-pale: #c8ccee;
   --prog-strong: #4650b0;
+  --prog-low: #e8c21a;
+  --prog-high: #7cb518;
   --done: #2e7d32;
   --done-ink: #ffffff;
   --fill-rose: #f6d5d0;
@@ -40,6 +42,8 @@
     --butter: #7a6420;
     --prog-pale: #3b4078;
     --prog-strong: #aab2f6;
+    --prog-low: #f2d24b;
+    --prog-high: #9be15d;
     --done: #6cc070;
     --done-ink: #10240f;
     --fill-rose: #4a2b28;
@@ -103,9 +107,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 @media (max-width: 480px) { .canvas-bar .btn { padding: 0 8px; } }
 
 /* Done and progress: status is the border (plus n/8 label and check icon). */
-.cell.st-progress { border-color: color-mix(in srgb, var(--prog-strong) var(--ratio), var(--prog-pale)); border-style: solid; }
+.cell.st-progress { border-color: color-mix(in srgb, var(--prog-high) var(--ratio), var(--prog-low)); border-style: solid; }
 .cell.st-done { border-color: var(--done); border-style: solid; }
-.block.st-progress { background: color-mix(in srgb, var(--prog-strong) var(--ratio), var(--prog-pale)); }
+.block.st-progress { background: color-mix(in srgb, var(--prog-high) var(--ratio), var(--prog-low)); }
 .block.st-done { background: var(--done); }
 .cell .done-btn { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; background: none; border: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; color: var(--done-ink); }
 .done-box { display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid var(--ink-soft); border-radius: 25%; background: var(--surface); }
@@ -187,11 +191,11 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .ff-block.root { background: color-mix(in srgb, var(--accent) 55%, var(--surface)); }
 .ff-block.done { background: var(--done); }
 .ff-card { position: absolute; }
-.ff-card.st-progress { border-color: color-mix(in srgb, var(--prog-strong) var(--ratio), var(--prog-pale)); border-width: calc(2px * var(--k, 1)); }
+.ff-card.st-progress { border-color: color-mix(in srgb, var(--prog-high) var(--ratio), var(--prog-low)); border-width: calc(2px * var(--k, 1)); }
 .ff-card.st-overdue { border-color: var(--danger); border-width: calc(2px * var(--k, 1)); }
 .ff-card.has-fill { background: var(--fill); }
 .ff-card.selected { box-shadow: 0 0 0 calc(3px * var(--k, 1)) var(--accent); }
-.ff-block.st-progress { background: color-mix(in srgb, var(--prog-strong) var(--ratio), var(--prog-pale)); }
+.ff-block.st-progress { background: color-mix(in srgb, var(--prog-high) var(--ratio), var(--prog-low)); }
 .ff-block.st-done { background: var(--done); }
 .ff-block.st-overdue { background: var(--danger); }
 .ff-card .done-btn { position: absolute; top: 0; right: 0; display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; background: none; border: 0; cursor: pointer; pointer-events: auto; touch-action: manipulation; color: var(--done-ink); }
