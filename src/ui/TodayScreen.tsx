@@ -5,7 +5,8 @@ import type { Goal, Map } from "../domain/types";
 import { navigate, routeHref } from "./useRoute";
 import { useDaily } from "./useDaily";
 import { useToday } from "./useToday";
-import { DailyMap } from "./DailyMap";
+import { TodayCanvas } from "./DailyCanvas";
+import { useGoalStats } from "./useGoalStats";
 
 /** One Checklist: ordinary items are checkboxes; nested Daily goals are read-only and expand to their own Checklist. */
 export function Checklist({ snap, goalId, today, onToggle, locked = false }: {
@@ -49,7 +50,7 @@ export function Checklist({ snap, goalId, today, onToggle, locked = false }: {
   );
 }
 
-/** Top-level Daily goals due today (with a requirement), grouped by Map, each drawn as its own mandala or tree. */
+/** Top-level Daily goals due today (with a requirement), grouped by Map, each drawn as the map page draws it. */
 export function TodayScreen({ repo }: { repo: Repository }) {
   const today = useToday();
   const [maps, setMaps] = useState<Map[] | null>(null);
@@ -68,6 +69,8 @@ export function TodayScreen({ repo }: { repo: Repository }) {
   }, [repo]);
 
   const snap = daily.snapshot;
+  const { stats, cards, doneOf } = useGoalStats(goals, snap, today);
+  const goalState = { stats, cards, doneOf };
   const groups = useMemo(() => {
     if (!snap || !maps) return [];
     const byId = new globalThis.Map(goals.map((g) => [g.id, g]));
@@ -87,38 +90,33 @@ export function TodayScreen({ repo }: { repo: Repository }) {
     const p = dayProgress(snap, g.id, today);
     return { checked: t.checked + p.checked, total: t.total + p.total };
   }, { checked: 0, total: 0 }) : { checked: 0, total: 0 };
-  const label = new Date(today + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const label = new Date(today + "T00:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const ready = !!snap && !!maps;
 
+  const info = `${label}${ready && totals.total > 0 ? ` · ${totals.checked}/${totals.total} done` : ""}`;
+
+  if (ready && groups.length > 0) {
+    return (
+      <>
+        {error && <p role="alert" className="banner">Storage error: {error}</p>}
+        <TodayCanvas groups={groups} goals={goals} state={goalState} info={info} onToggle={(id) => daily.toggleCheck(id, today)} />
+      </>
+    );
+  }
   return (
     <main className="screen">
       <header className="bar">
         <h1>Today</h1>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}
-      <p className="today-date">{label}{ready && totals.total > 0 && ` · ${totals.checked}/${totals.total} done`}</p>
-      {ready && groups.length === 0 && (
+      <p className="today-date">{label}</p>
+      {ready && (
         <section className="empty">
           <p className="empty-title">Nothing due today</p>
           <p>Turn on Daily in a goal's details (the ⋯ button on a cell) and it shows up here on its days.</p>
           <button type="button" className="btn" onClick={() => navigate(routeHref.home)}>Open a map</button>
         </section>
       )}
-      {ready && groups.map(({ map, goals: list }) => (
-        <section key={map.id} className="today-group" aria-label={map.title}>
-          <h2><a href={routeHref.map(map.id)}>{map.title}</a></h2>
-          {list.map((g) => {
-            const p = dayProgress(snap, g.id, today);
-            const name = g.text || (g.id === map.rootGoalId ? map.title : "Untitled goal");
-            return (
-              <div key={g.id} className="today-goal" role="group" aria-label={name}>
-                <h3>{name}<span className="today-count">{p.checked}/{p.total}</span></h3>
-                <DailyMap snap={snap} goal={g} today={today} mode={map.mode} onToggle={(id) => daily.toggleCheck(id, today)} />
-              </div>
-            );
-          })}
-        </section>
-      ))}
     </main>
   );
 }

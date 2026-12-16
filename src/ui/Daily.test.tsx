@@ -122,9 +122,9 @@ describe("Today", () => {
     await repo.saveScheduleChange({ goalId: "q", from: "2000-01-01", weekdays: [], dates: ["2000-02-02"] });
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
-    const group = await screen.findByRole("group", { name: "Plan" });
-    expect(screen.queryByRole("group", { name: "Other day" })).toBeNull();
-    await user.click(within(group).getByRole("checkbox", { name: "Book" }));
+    const group = await screen.findByTestId("stage");
+    expect(screen.queryByText("Other day")).toBeNull();
+    await user.click(await within(group).findByRole("button", { name: 'Check "Book" for today' }));
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([{ goalId: "a", date: today }]));
   });
 
@@ -132,14 +132,14 @@ describe("Today", () => {
     await seed("mandala", [goal("r", null, 0, { text: "Morning" }), goal("a", "r", 0, { text: "Stretch" }), goal("b", "r", 1, { text: "Water" })], ["r"]);
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
-    const group = await screen.findByRole("group", { name: "Morning" });
-    expect(screen.getByRole("region", { name: "Life" })).toBeTruthy();
-    expect(within(group).getByText("0/2", { selector: ".today-count" })).toBeTruthy();
-    await user.click(within(group).getByRole("checkbox", { name: "Stretch" }));
-    await within(group).findByText("1/2", { selector: ".today-count" });
+    const group = await screen.findByTestId("stage");
+    await within(group).findByText("Life"); // the map label above its group
+    expect(screen.getByText(/· 0\/2 done/)).toBeTruthy();
+    await user.click(await within(group).findByRole("button", { name: 'Check "Stretch" for today' }));
+    await screen.findByText(/· 1\/2 done/);
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([{ goalId: "a", date: today }]));
-    await user.click(within(group).getByRole("checkbox", { name: "Stretch" }));
-    await within(group).findByText("0/2", { selector: ".today-count" });
+    await user.click(within(group).getByRole("button", { name: 'Uncheck "Stretch" for today' }));
+    await screen.findByText(/· 0\/2 done/);
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([]));
   });
 
@@ -148,42 +148,41 @@ describe("Today", () => {
     vi.spyOn(repo, "addDailyCheck").mockRejectedValue(new Error("disk full"));
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
-    const box = await screen.findByRole("checkbox", { name: "a" });
+    const box = await screen.findByRole("button", { name: 'Check "a" for today' });
     await user.click(box);
     await screen.findByText(/disk full/);
-    expect(screen.getByRole("checkbox", { name: "a" }).getAttribute("aria-checked")).toBe("false");
+    expect(screen.getByRole("button", { name: 'Check "a" for today' }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("shows a nested Daily goal as a read-only derived cell with its own mandala below, all levels visible", async () => {
+  it("shows a nested Daily goal as a progress cell (no tap) with its items tappable, all levels visible", async () => {
     await seed("mandala", [
       goal("r", null, 0, { text: "Morning" }), goal("n", "r", 0, { text: "Evening" }), goal("o", "r", 1, { text: "Plain" }),
       goal("n1", "n", 0, { text: "Teeth" }),
     ], ["r", "n"]);
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
-    const group = await screen.findByRole("group", { name: "Morning" });
-    expect(within(group).getByText("0/2", { selector: ".today-count" })).toBeTruthy();
-    const derived = within(group).getByRole("checkbox", { name: /Evening/ });
-    expect(derived.getAttribute("aria-disabled")).toBe("true");
-    expect(derived.getAttribute("aria-checked")).toBe("false");
-    await user.click(within(group).getByRole("checkbox", { name: "Teeth" }));
-    await waitFor(() => expect(within(group).getByRole("checkbox", { name: /Evening/ }).getAttribute("aria-checked")).toBe("true"));
-    expect(within(group).getByText("1/2", { selector: ".today-count" })).toBeTruthy();
+    const group = await screen.findByTestId("stage");
+    expect(screen.getByText(/· 0\/2 done/)).toBeTruthy();
+    expect(within(group).queryByRole("button", { name: /"Evening"/ })).toBeNull(); // derived from its own items
+    await user.click(await within(group).findByRole("button", { name: 'Check "Teeth" for today' }));
+    await within(group).findByRole("button", { name: 'Uncheck "Teeth" for today' });
+    expect(screen.getByText(/· 1\/2 done/)).toBeTruthy();
   });
 
-  it("draws a Free-form goal as a tree and a Mandala goal as a 3x3 grid", async () => {
+  it("draws the branch like the map page: Free-form as radial cards, Mandala as a grid of cells", async () => {
     await seed("freeform", [goal("r", null, 0, { text: "Morning" }), goal("a", "r", 0, { text: "Stretch" }), goal("a1", "a", 0, { text: "Hamstrings" })], ["r"]);
     const { container } = render(<TodayScreen repo={repo} />);
-    const group = await screen.findByRole("group", { name: "Morning" });
-    expect(container.querySelector(".dm-tree")).toBeTruthy();
-    expect(container.querySelector(".dm-grid")).toBeNull();
-    expect(within(group).getByText("Hamstrings")).toBeTruthy(); // below a plain item: shown for context, not checkable
-    expect(within(group).queryByRole("checkbox", { name: "Hamstrings" })).toBeNull();
+    const group = await screen.findByTestId("stage");
+    await waitFor(() => expect(container.querySelector(".today-stage .ff-card")).toBeTruthy());
+    expect(container.querySelector(".ff-edges")).toBeTruthy();
+    expect(container.querySelector(".today-stage .cell")).toBeNull();
+    expect(within(group).queryByRole("button", { name: /"Hamstrings"/ })).toBeNull(); // below a plain item: shown, not checkable
     cleanup();
     await repo.saveMap({ id: "m", title: "Life", mode: "mandala", rootGoalId: "r", createdAt: 1, updatedAt: 1 });
     const again = render(<TodayScreen repo={repo} />);
-    await screen.findByRole("group", { name: "Morning" });
-    expect(again.container.querySelector(".dm-grid")?.children).toHaveLength(9);
+    await screen.findByTestId("stage");
+    await waitFor(() => expect(again.container.querySelector(".today-stage .cell.center")).toBeTruthy());
+    expect(again.container.querySelector(".ff-card")).toBeNull();
   });
 
   it("treats a Daily goal without children as a single checkbox, and omits goals not due", async () => {
@@ -192,11 +191,11 @@ describe("Today", () => {
     await repo.saveScheduleChange({ goalId: "z", from: "2000-01-01", weekdays: [(new Date().getDay() + 1) % 7] });
     const user = userEvent.setup();
     render(<TodayScreen repo={repo} />);
-    const group = await screen.findByRole("group", { name: "Meditate" });
-    expect(screen.queryByRole("group", { name: "Never due" })).toBeNull();
-    await user.click(within(group).getByRole("checkbox", { name: "Meditate" }));
+    const group = await screen.findByTestId("stage");
+    expect(screen.queryByText("Never due")).toBeNull();
+    await user.click(await within(group).findByRole("button", { name: 'Check "Meditate" for today' }));
     await waitFor(async () => expect(await repo.listDailyChecks("r")).toHaveLength(1));
-    expect(within(group).getByText("1/1", { selector: ".today-count" })).toBeTruthy();
+    expect(screen.getByText(/· 1\/1 done/)).toBeTruthy();
   });
 
   it("shows an empty state", async () => {
@@ -258,7 +257,7 @@ describe("Statistics", () => {
 
     window.location.hash = "#/today";
     const t = render(<App repo={repo} />);
-    await user.click(await screen.findByRole("checkbox", { name: "Stretch" }));
+    await user.click(await screen.findByRole("button", { name: 'Check "Stretch" for today' }));
     await waitFor(async () => expect(await repo.listDailyChecks("a")).toHaveLength(1));
     t.unmount();
 

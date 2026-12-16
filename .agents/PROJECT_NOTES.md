@@ -1,7 +1,7 @@
 # Project Notes
 
 ## Status
-2026-12-15: Daily goals feature complete (replaces Routines; Statistics page added). M2 (Free-form) complete, perf checked on desktop proxy only (docs/perf-m2.md). M1 and Daily goals history in the archive.
+2026-12-16: Today is now one pan/zoom canvas (src/ui/DailyCanvas.tsx, todayLayout.ts): every due Daily goal is a mandala/tree island, grouped by map. 2026-12-15: Daily goals feature complete (replaces Routines; Statistics page added). M2 (Free-form) complete, perf checked on desktop proxy only (docs/perf-m2.md). M1 and Daily goals history in the archive.
 
 ## Current goal
 Plan M3: Supabase accounts and sync (last-write-wins per goal). Real-phone perf check of Free-form still pending (user).
