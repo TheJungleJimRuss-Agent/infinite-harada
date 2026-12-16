@@ -4,6 +4,8 @@ import type { Repository } from "../data/repository";
 import { isOverdue } from "../domain/due";
 import { recomputeFrom, toggleDone } from "../domain/progress";
 import { moveGoal } from "../domain/move";
+import { planDelete } from "../domain/freeform";
+import { descendantIds } from "../domain/tree";
 import { MAX_CHILDREN, childrenOf } from "../domain/tree";
 import type { Goal, Map } from "../domain/types";
 import { DetailsSheet } from "./DetailsSheet";
@@ -182,6 +184,14 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
     setGoals((all) => all.map((x) => (x.id === next.id ? next : x)));
     repo.saveGoals([next]).catch(fail);
   }, [repo]);
+  const deleteGoal = useCallback((id: string) => {
+    const plan = planDelete(goals, id, Date.now());
+    if (!plan) return;
+    const gone = new Set(plan.ids);
+    const by = new globalThis.Map(plan.fixed.map((f) => [f.id, f]));
+    setGoals((all) => all.filter((x) => !gone.has(x.id)).map((x) => by.get(x.id) ?? x));
+    repo.deleteGoals(plan.ids).then(() => (plan.fixed.length ? repo.saveGoals(plan.fixed) : undefined)).catch(fail);
+  }, [goals, repo]);
   const moveTo = useCallback((id: string, parentId: string, slot: number) => {
     const changed = moveGoal(goals, id, parentId, slot, Date.now());
     if (changed.length === 0) return;
@@ -514,6 +524,8 @@ export function CanvasScreen({ repo, mapId, onConverted }: {
           {detailsId && byId.get(detailsId) && (
             <DetailsSheet
               key={detailsId} goal={byId.get(detailsId)!} onSave={saveDetails} onClose={() => setDetailsId(null)}
+              onDelete={byId.get(detailsId)!.parentId !== null ? () => deleteGoal(detailsId) : undefined}
+              deleteCount={1 + descendantIds(goals, detailsId).length}
               daily={daily.schedule ? { today, schedule: daily.schedule, onSchedule: daily.saveSchedule } : undefined}
             />
           )}
