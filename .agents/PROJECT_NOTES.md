@@ -19,5 +19,5 @@ Build InfiniteHarada: a zoomable canvas of nested Harada goal grids (PWA, Androi
 Map: docs/wayfinder/map.md (local markdown tracker). Destination: build-ready M1 spec. 7 tickets; 2 research running.
 
 ## Next steps
-1. Deploy to HTTPS (GitHub Pages) for ticket 09 device checks (install, offline, update, iOS carryover).
+1. Live at https://thejunglejimruss-agent.github.io/infinite-harada/ (GitHub Actions; repo TheJungleJimRuss-Agent/infinite-harada). Run ticket 09 device checks there.
 2. Ticket 10: real-device fps at 1k/10k goals; see docs/perf-m1.md when ready.

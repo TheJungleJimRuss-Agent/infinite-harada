@@ -203,6 +203,17 @@ async function runDataset(cfg, ds) {
   const st = await ev(`(()=>{const r=document.querySelector('.stage').getBoundingClientRect();return[r.left,r.top,r.width,r.height]})()`);
   const [sx, sy, sw, sh] = st;
   const mid = [sx + sw / 2, sy + sh / 2];
+  if (process.env.EXP) {
+    const ctr = await ev(`(()=>{const r=document.querySelector('.stage .cell.center').getBoundingClientRect();return[Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()`);
+    const show = async (l) => console.log("EXP", l, JSON.stringify(await ev(`(()=>{const r=document.querySelector('.stage .cell.center').getBoundingClientRect();return[Math.round(r.left),Math.round(r.top),Math.round(r.width)]})()`)));
+    await show("start");
+    await panBy(cfg, -60, 0, mid); await show("pan -60");
+    await ev("window.__pe.length=0"); await panBy(cfg, -60, 0, mid); await show("pan -60 again"); console.log("EXP pe", JSON.stringify(await ev("window.__pe")));
+    await zoomFrames(cfg, mid[0], mid[1], 4, +1); await show("pinch 4");
+    await panBy(cfg, 60, 0, mid); await show("pan +60 after pinch");
+    await panBy(cfg, 60, 0, mid); await show("pan +60 again");
+    void ctr; return { scenarios: [], domByLevel: [] };
+  }
   const out = { loadMs, depth: path.length - 1, scenarios: [], domByLevel: [] };
   out.domByLevel.push({ level: 0, ...(await counts()) });
 
@@ -222,6 +233,8 @@ async function runDataset(cfg, ds) {
         const p = await probe(path, k);
         if (process.env.DBG) console.log('   dive', k, guard, JSON.stringify(p && { j: p.j, x: Math.round(p.x), y: Math.round(p.y), w: Math.round(p.w) }));
         if (process.env.DBG && guard === 12) console.log('   PE', JSON.stringify(await ev('window.__pe.filter(x=>!x.startsWith("mo")||Math.random()<0.15).slice(0,60)')));
+        if (process.env.DBG && guard === 12) console.log('   STATE', JSON.stringify(await ev(`({lifted:document.querySelectorAll('.lifted,.dragging').length,dlg:document.querySelectorAll('dialog,[role=dialog],.sheet').length,active:document.activeElement.tagName+'.'+document.activeElement.className,ta:document.querySelectorAll('textarea,input').length})`)));
+        if (process.env.DBG && guard === 12) { const sc = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(process.env.DBG, Buffer.from(sc.data, 'base64')); }
         if (!p) break;
         if (guard === 149) { out.diveAborted = { level: k, p }; break; }
         if (p.j === k && p.w >= Math.min(p.sw, p.sh) * 0.6) break;
@@ -234,6 +247,7 @@ async function runDataset(cfg, ds) {
         }
         if (Math.hypot(tx - cx, ty - cy) > 40 && cw < 1e5) {
           await panBy(cfg, cx - tx, cy - ty, [cx, cy]);
+          if (process.env.DBG) { const q = await probe(path, k); console.log('   panned', Math.round(cx - tx), Math.round(cy - ty), 'now', JSON.stringify(q && { j: q.j, x: Math.round(q.x), y: Math.round(q.y), w: Math.round(q.w) })); }
           continue;
         }
         await zoomFrames(cfg, cx, cy, cfg.touch ? 4 : 1, +1);
