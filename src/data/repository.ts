@@ -1,5 +1,5 @@
 import type { DatabaseSnapshot } from "./backup";
-import type { Goal, Map, Routine, RoutineCheck } from "../domain/types";
+import type { DailyCheck, Goal, Map, RemovedItem, ScheduleChange } from "../domain/types";
 
 /** Storage boundary. Callers depend only on this; Dexie is one implementation. */
 export interface Repository {
@@ -7,7 +7,9 @@ export interface Repository {
   listMaps(): Promise<Map[]>;
   getMap(id: string): Promise<Map | undefined>;
   saveMap(map: Map): Promise<void>;
-  /** Deletes the map and all its goals, routines and checks. */
+  /** Saves the map and the given goals in one atomic write (Conversion and its Undo). */
+  saveMapWithGoals(map: Map, goals: Goal[]): Promise<void>;
+  /** Deletes the map and all its goals and their Daily data. */
   deleteMap(id: string): Promise<void>;
 
   // Goals
@@ -15,18 +17,18 @@ export interface Repository {
   getGoal(id: string): Promise<Goal | undefined>;
   saveGoal(goal: Goal): Promise<void>;
   saveGoals(goals: Goal[]): Promise<void>;
-  /** Deletes the given goals plus their routines and checks. */
+  /** Deletes the given goals plus their Daily data. A deleted item of a Daily goal (or former Daily goal) leaves a
+   * RemovedItem; deleting a Daily goal erases its Schedule log, Checks and records. */
   deleteGoals(ids: string[]): Promise<void>;
 
-  // Routines
-  listRoutines(goalId?: string): Promise<Routine[]>;
-  saveRoutine(routine: Routine): Promise<void>;
-  deleteRoutine(id: string): Promise<void>;
-
-  // Routine checks
-  listChecks(routineId?: string): Promise<RoutineCheck[]>;
-  addCheck(check: RoutineCheck): Promise<void>;
-  removeCheck(routineId: string, date: string): Promise<void>;
+  // Daily goals
+  listSchedule(goalId?: string): Promise<ScheduleChange[]>;
+  /** A change on the same date for the same goal replaces the previous one. */
+  saveScheduleChange(change: ScheduleChange): Promise<void>;
+  listDailyChecks(goalId?: string): Promise<DailyCheck[]>;
+  addDailyCheck(check: DailyCheck): Promise<void>;
+  removeDailyCheck(goalId: string, date: string): Promise<void>;
+  listRemovedItems(): Promise<RemovedItem[]>;
 
   // Whole-database backup
   exportAll(): Promise<DatabaseSnapshot>;

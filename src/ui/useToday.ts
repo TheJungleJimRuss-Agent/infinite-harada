@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { todayLocal } from "../domain/due";
-import { msUntilNextMidnight } from "../domain/routines";
+import { msUntilNextMidnight } from "../domain/dates";
 
 /** Today's local date key; updates at local midnight and when the tab becomes visible again. */
 export function useToday(now: () => Date = () => new Date()): string {

@@ -1,6 +1,11 @@
-import type { Goal } from "./types";
+import type { Goal, MapMode } from "./types";
 
 export const MAX_CHILDREN = 8;
+
+/** Child limit for a Mode: 8 in Mandala, unlimited in Free-form. */
+export function maxChildren(mode: MapMode): number {
+  return mode === "freeform" ? Infinity : MAX_CHILDREN;
+}
 
 /** Direct children of a goal, sorted by slot. */
 export function childrenOf(goals: readonly Goal[], parentId: string): Goal[] {
@@ -14,8 +19,8 @@ export function firstFreeSlot(siblings: readonly Goal[]): number | null {
   return null;
 }
 
-export function canAddChild(goals: readonly Goal[], parentId: string): boolean {
-  return childrenOf(goals, parentId).length < MAX_CHILDREN;
+export function canAddChild(goals: readonly Goal[], parentId: string, mode: MapMode = "mandala"): boolean {
+  return childrenOf(goals, parentId).length < maxChildren(mode);
 }
 
 /** True when every sibling has an integer slot in 0-7 and no two share one. */

@@ -1,17 +1,17 @@
 import { newId } from "../domain/id";
-import type { Goal, Map } from "../domain/types";
+import type { Goal, Map, MapMode } from "../domain/types";
 import type { Repository } from "./repository";
 
 export const DEFAULT_MAP_TITLE = "Untitled map";
 
 /** Creates a map plus its root Goal (parentId null) and saves both. */
-export async function createMap(repo: Repository, title: string): Promise<Map> {
+export async function createMap(repo: Repository, title: string, mode: MapMode = "mandala"): Promise<Map> {
   const now = Date.now();
   const rootGoalId = newId();
   const map: Map = {
     id: newId(),
     title: title.trim() || DEFAULT_MAP_TITLE,
-    mode: "mandala",
+    mode,
     rootGoalId,
     createdAt: now,
     updatedAt: now,

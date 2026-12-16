@@ -24,22 +24,37 @@ export interface Goal {
   /** date-only, local YYYY-MM-DD */
   dueDate?: string;
   color?: string;
+  /** free-form only: hand-placed, Layout skips it. Absent = false */
+  pinned?: boolean;
+  /** free-form only: descendants hidden. Absent = false */
+  collapsed?: boolean;
   createdAt: number;
   updatedAt: number;
 }
 
-export interface Routine {
-  id: string;
+/** One dated entry in a Daily goal's Schedule log. `weekdays: null` = Daily turned off from `from`. */
+export interface ScheduleChange {
   goalId: string;
-  text: string;
-  /** subset of 0-6; all seven = daily */
-  weekdays: number[];
-  createdAt: number;
-  updatedAt: number;
+  /** local YYYY-MM-DD */
+  from: string;
+  /** subset of 0-6, or null for off */
+  weekdays: number[] | null;
 }
 
-export interface RoutineCheck {
-  routineId: string;
+/** One ticked Checklist item for one date. */
+export interface DailyCheck {
+  goalId: string;
   /** local YYYY-MM-DD */
   date: string;
+}
+
+/** Kept when a Goal that is (or was) a Checklist item is deleted, so history still adds up. */
+export interface RemovedItem {
+  goalId: string;
+  parentId: string;
+  text: string;
+  /** local YYYY-MM-DD */
+  createdDate: string;
+  /** local YYYY-MM-DD; the item is required through the day before */
+  removedDate: string;
 }

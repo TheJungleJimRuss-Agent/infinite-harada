@@ -102,3 +102,20 @@ describe("HomeScreen", () => {
     expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
   });
 });
+
+describe("HomeScreen mode choice", () => {
+  it("creates a Free-form map when chosen, and Mandala by default", async () => {
+    render(<App repo={repo} />);
+    await screen.findByText("Start your first map");
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: /create your first map/i }));
+    expect((screen.getByLabelText("Mandala") as HTMLInputElement).checked).toBe(true);
+    await user.type(screen.getByLabelText("Map name"), "Mind");
+    await user.click(screen.getByLabelText("Free-form"));
+    await user.click(screen.getByRole("button", { name: "Create" }));
+    await screen.findByText("Mind");
+    expect(screen.getByText(/Free-form ·/)).toBeTruthy();
+    const [map] = await repo.listMaps();
+    expect(map.mode).toBe("freeform");
+  });
+});

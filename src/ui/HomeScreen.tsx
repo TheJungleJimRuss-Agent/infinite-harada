@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import type { Repository } from "../data/repository";
 import { createMap, renameMap } from "../data/maps";
-import type { Map } from "../domain/types";
+import type { Map, MapMode } from "../domain/types";
 import { Dialog } from "./Dialog";
 import { navigate, routeHref } from "./useRoute";
 
@@ -38,17 +38,27 @@ function MapCard({ map, onOpen, onActions }: { map: Map; onOpen: () => void; onA
   );
 }
 
-function TitleForm({ initial, submitLabel, onSubmit, onCancel }: {
-  initial: string; submitLabel: string; onSubmit: (title: string) => void; onCancel: () => void;
+function TitleForm({ initial, submitLabel, onSubmit, onCancel, chooseMode }: {
+  initial: string; submitLabel: string; onSubmit: (title: string, mode: MapMode) => void; onCancel: () => void;
+  /** Show the Mandala / Free-form choice (new maps only). */
+  chooseMode?: boolean;
 }) {
   const [title, setTitle] = useState(initial);
-  const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(title); };
+  const [mode, setMode] = useState<MapMode>("mandala");
+  const submit = (e: FormEvent) => { e.preventDefault(); onSubmit(title, mode); };
   return (
     <form onSubmit={submit}>
       <label className="field">
         <span>Map name</span>
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} autoComplete="off" />
       </label>
+      {chooseMode && (
+        <fieldset className="mode-choice">
+          <legend>Mode</legend>
+          <label><input type="radio" name="mode" value="mandala" checked={mode === "mandala"} onChange={() => setMode("mandala")} />Mandala</label>
+          <label><input type="radio" name="mode" value="freeform" checked={mode === "freeform"} onChange={() => setMode("freeform")} />Free-form</label>
+        </fieldset>
+      )}
       <div className="row">
         <button type="button" className="btn" onClick={onCancel}>Cancel</button>
         <button type="submit" className="btn primary">{submitLabel}</button>
@@ -80,6 +90,7 @@ export function HomeScreen({ repo }: { repo: Repository }) {
       <header className="bar">
         <h1>InfiniteHarada</h1>
         <a className="btn today-link" href={routeHref.today}>Today</a>
+        <a className="btn today-link" href={routeHref.stats}>Stats</a>
         <a className="icon-btn" href={routeHref.settings} aria-label="Settings">⚙</a>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}
@@ -104,7 +115,7 @@ export function HomeScreen({ repo }: { repo: Repository }) {
 
       {modal?.kind === "create" && (
         <Dialog title="New map" onClose={close}>
-          <TitleForm initial="" submitLabel="Create" onCancel={close} onSubmit={(t) => run(() => createMap(repo, t))} />
+          <TitleForm initial="" submitLabel="Create" chooseMode onCancel={close} onSubmit={(t, m) => run(() => createMap(repo, t, m))} />
         </Dialog>
       )}
       {modal?.kind === "actions" && (

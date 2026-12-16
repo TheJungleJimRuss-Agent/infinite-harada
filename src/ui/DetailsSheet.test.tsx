@@ -59,4 +59,43 @@ describe("DetailsSheet", () => {
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(onSave).not.toHaveBeenCalled();
   });
+
+  it("deletes only after a confirmation that names the sub-goals", async () => {
+    const onDelete = vi.fn();
+    const user = userEvent.setup();
+    render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} onDelete={onDelete} deleteCount={4} />);
+    await user.click(screen.getByRole("button", { name: "Delete goal" }));
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert").textContent).toContain("3 sub-goals");
+    await user.click(screen.getByRole("button", { name: "Confirm delete" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("offers no delete without onDelete", () => {
+    render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Delete goal" })).toBeNull();
+  });
+
+  it("offers Unpin only when an unpin handler is given", async () => {
+    const onUnpin = vi.fn(), onClose = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<DetailsSheet goal={base} onSave={() => {}} onClose={onClose} />);
+    expect(screen.queryByRole("button", { name: "Unpin" })).toBeNull();
+    rerender(<DetailsSheet goal={base} onSave={() => {}} onClose={onClose} onUnpin={onUnpin} />);
+    await user.click(screen.getByRole("button", { name: "Unpin" }));
+    expect(onUnpin).toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("offers Collapse / Expand only when a toggle is given", async () => {
+    const toggle = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} />);
+    expect(screen.queryByRole("button", { name: "Collapse" })).toBeNull();
+    rerender(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} onToggleCollapse={toggle} />);
+    await user.click(screen.getByRole("button", { name: "Collapse" }));
+    expect(toggle).toHaveBeenCalledTimes(1);
+    rerender(<DetailsSheet goal={{ ...base, collapsed: true }} onSave={() => {}} onClose={() => {}} onToggleCollapse={toggle} />);
+    expect(screen.getByRole("button", { name: "Expand" })).toBeTruthy();
+  });
 });

@@ -1,64 +1,93 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Repository } from "../data/repository";
-import { formatSchedule, isChecked, isScheduledOn, routineStreak, toggleCheck } from "../domain/routines";
-import type { Goal, Map, Routine, RoutineCheck } from "../domain/types";
+import { checklist, dayProgress, isItemChecked, scheduleAt, type DailySnapshot } from "../domain/daily";
+import type { Goal, Map } from "../domain/types";
 import { navigate, routeHref } from "./useRoute";
+import { useDaily } from "./useDaily";
 import { useToday } from "./useToday";
 
-interface Data { maps: Map[]; goals: Goal[]; routines: Routine[]; checks: RoutineCheck[] }
+/** One Checklist: ordinary items are checkboxes; nested Daily goals are read-only and expand to their own Checklist. */
+function Checklist({ snap, goalId, today, onToggle }: {
+  snap: DailySnapshot; goalId: string; today: string; onToggle: (id: string) => void;
+}) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  return (
+    <ul className="today-list">
+      {checklist(snap, goalId, today).map((item) => {
+        const checked = isItemChecked(snap, item, today);
+        const name = item.text || "Untitled goal";
+        if (item.kind === "nested") {
+          const p = dayProgress(snap, item.id, today);
+          const expanded = open.has(item.id);
+          return (
+            <li key={item.id}>
+              <div className={`daily-row nested${checked ? " checked" : ""}`}>
+                <input type="checkbox" checked={checked} disabled readOnly aria-label={`${name} (done when its checklist is done)`} />
+                <button
+                  type="button" className="nested-toggle" aria-expanded={expanded}
+                  onClick={() => setOpen((o) => { const n = new Set(o); if (!n.delete(item.id)) n.add(item.id); return n; })}
+                >
+                  <span className="daily-text">{name}</span>
+                  <span className="daily-meta">{p.checked}/{p.total} <span aria-hidden="true">{expanded ? "▾" : "▸"}</span></span>
+                </button>
+              </div>
+              {expanded && <div className="nested-list"><Checklist snap={snap} goalId={item.id} today={today} onToggle={onToggle} /></div>}
+            </li>
+          );
+        }
+        return (
+          <li key={item.id}>
+            <label className={`daily-row${checked ? " checked" : ""}`}>
+              <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)} />
+              <span className="daily-text">{name}</span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
 
+/** Top-level Daily goals due today (with a requirement), grouped by Map, each with its Checklist. */
 export function TodayScreen({ repo }: { repo: Repository }) {
   const today = useToday();
-  const [data, setData] = useState<Data | null>(null);
+  const [maps, setMaps] = useState<Map[] | null>(null);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const daily = useDaily(repo, goals, (e) => setError(String((e as Error)?.message ?? e)));
 
   useEffect(() => {
     let live = true;
     (async () => {
-      const maps = await repo.listMaps();
-      const [lists, routines, checks] = await Promise.all([
-        Promise.all(maps.map((m) => repo.listGoals(m.id))), repo.listRoutines(), repo.listChecks(),
-      ]);
-      if (live) setData({ maps, goals: lists.flat(), routines, checks });
+      const ms = await repo.listMaps();
+      const lists = await Promise.all(ms.map((m) => repo.listGoals(m.id)));
+      if (live) { setMaps(ms); setGoals(lists.flat()); }
     })().catch((e) => { if (live) setError(String(e?.message ?? e)); });
     return () => { live = false; };
   }, [repo]);
 
+  const snap = daily.snapshot;
   const groups = useMemo(() => {
-    if (!data) return [];
-    const goalById = new globalThis.Map(data.goals.map((g) => [g.id, g]));
-    const mapById = new globalThis.Map(data.maps.map((m) => [m.id, m]));
-    const byGoal = new globalThis.Map<string, { goal: Goal; map: Map; routines: Routine[] }>();
-    for (const r of data.routines) {
-      if (!isScheduledOn(r, today)) continue;
-      const goal = goalById.get(r.goalId);
-      const map = goal && mapById.get(goal.mapId);
-      if (!goal || !map) continue;
-      const e = byGoal.get(goal.id) ?? { goal, map, routines: [] };
-      e.routines.push(r);
-      byGoal.set(goal.id, e);
+    if (!snap || !maps) return [];
+    const byId = new globalThis.Map(goals.map((g) => [g.id, g]));
+    const out = maps.map((map) => ({ map, goals: [] as Goal[] }));
+    const byMap = new globalThis.Map(out.map((o) => [o.map.id, o]));
+    for (const id of new Set(snap.schedule.map((c) => c.goalId))) {
+      const g = byId.get(id);
+      if (!g || checklist(snap, id, today).length === 0) continue;
+      if (g.parentId && scheduleAt(snap.schedule, g.parentId, today)?.weekdays != null) continue; // part of an outer Daily goal
+      byMap.get(g.mapId)?.goals.push(g);
     }
-    const out = [...byGoal.values()];
-    for (const g of out) g.routines.sort((a, b) => a.createdAt - b.createdAt);
-    return out.sort((a, b) => a.map.title.localeCompare(b.map.title) || a.goal.text.localeCompare(b.goal.text));
-  }, [data, today]);
+    for (const o of out) o.goals.sort((a, b) => a.text.localeCompare(b.text));
+    return out.filter((o) => o.goals.length > 0).sort((a, b) => a.map.title.localeCompare(b.map.title));
+  }, [snap, maps, goals, today]);
 
-  const toggle = useCallback(async (routine: Routine) => {
-    if (!data) return;
-    const { checks, action } = toggleCheck(data.checks, routine.id, today);
-    setData({ ...data, checks });
-    try {
-      if (action === "add") await repo.addCheck({ routineId: routine.id, date: today });
-      else await repo.removeCheck(routine.id, today);
-    } catch (e) {
-      setData((d) => (d ? { ...d, checks: data.checks } : d));
-      setError(String((e as Error)?.message ?? e));
-    }
-  }, [data, repo, today]);
-
-  const total = groups.reduce((n, g) => n + g.routines.length, 0);
-  const doneCount = data ? groups.reduce((n, g) => n + g.routines.filter((r) => isChecked(data.checks, r.id, today)).length, 0) : 0;
+  const totals = snap ? groups.flatMap((g) => g.goals).reduce((t, g) => {
+    const p = dayProgress(snap, g.id, today);
+    return { checked: t.checked + p.checked, total: t.total + p.total };
+  }, { checked: 0, total: 0 }) : { checked: 0, total: 0 };
   const label = new Date(today + "T00:00:00").toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
+  const ready = !!snap && !!maps;
 
   return (
     <main className="screen">
@@ -67,42 +96,29 @@ export function TodayScreen({ repo }: { repo: Repository }) {
         <h1>Today</h1>
       </header>
       {error && <p role="alert" className="banner">Storage error: {error}</p>}
-      <p className="today-date">{label}{data && total > 0 && ` · ${doneCount}/${total} done`}</p>
-      {data && total === 0 && (
+      <p className="today-date">{label}{ready && totals.total > 0 && ` · ${totals.checked}/${totals.total} done`}</p>
+      {ready && groups.length === 0 && (
         <section className="empty">
-          <p className="empty-title">Nothing scheduled today</p>
-          <p>Add a routine from a goal's details (the ⋯ button on a cell) and it shows up here on its days.</p>
+          <p className="empty-title">Nothing due today</p>
+          <p>Turn on Daily in a goal's details (the ⋯ button on a cell) and it shows up here on its days.</p>
           <button type="button" className="btn" onClick={() => navigate(routeHref.home)}>Open a map</button>
         </section>
       )}
-      {data && groups.map(({ goal, map, routines }) => {
-        const name = goal.text || (goal.id === map.rootGoalId ? map.title : "Untitled goal");
-        return (
-        <section key={goal.id} className="today-group" aria-label={`${name} in ${map.title}`}>
-          <h2>
-            <a href={routeHref.map(map.id)}>{name}</a>
-            <span className="today-map">{map.title}</span>
-          </h2>
-          <ul className="today-list">
-            {routines.map((r) => {
-              const checked = isChecked(data.checks, r.id, today);
-              const streak = routineStreak(r, data.checks, today);
-              return (
-                <li key={r.id}>
-                  <label className={`routine-row${checked ? " checked" : ""}`}>
-                    <input type="checkbox" checked={checked} onChange={() => void toggle(r)} />
-                    <span className="routine-text">{r.text}</span>
-                    <span className="routine-meta">
-                      {streak > 0 ? `${streak}-day streak` : "No streak yet"} · {formatSchedule(r)}
-                    </span>
-                  </label>
-                </li>
-              );
-            })}
-          </ul>
+      {ready && groups.map(({ map, goals: list }) => (
+        <section key={map.id} className="today-group" aria-label={map.title}>
+          <h2><a href={routeHref.map(map.id)}>{map.title}</a></h2>
+          {list.map((g) => {
+            const p = dayProgress(snap, g.id, today);
+            const name = g.text || (g.id === map.rootGoalId ? map.title : "Untitled goal");
+            return (
+              <div key={g.id} className="today-goal" role="group" aria-label={name}>
+                <h3>{name}<span className="today-count">{p.checked}/{p.total}</span></h3>
+                <Checklist snap={snap} goalId={g.id} today={today} onToggle={(id) => daily.toggleCheck(id, today)} />
+              </div>
+            );
+          })}
         </section>
-        );
-      })}
+      ))}
     </main>
   );
 }

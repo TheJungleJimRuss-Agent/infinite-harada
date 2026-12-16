@@ -65,7 +65,7 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
     setPending(null);
     try {
       await repo.replaceAll(snapshot);
-      setStatus({ kind: "ok", text: `Imported ${snapshot.maps.length} map(s), ${snapshot.goals.length} goal(s), ${snapshot.routines.length} routine(s).` });
+      setStatus({ kind: "ok", text: `Imported ${snapshot.maps.length} map(s), ${snapshot.goals.length} goal(s), ${snapshot.schedule.length} schedule change(s).` });
     } catch (e) {
       setStatus({ kind: "error", text: `Import failed: ${(e as Error).message ?? e}. Your data was not changed.` });
     }
@@ -89,7 +89,7 @@ export function SettingsScreen({ repo }: { repo: Repository }) {
 
       <section className="settings-section">
         <h2>Backup</h2>
-        <p>Export everything (maps, goals, routines and check-offs) to a JSON file, or replace all data with a file you exported earlier.</p>
+        <p>Export everything (maps, goals and Daily goal history) to a JSON file, or replace all data with a file you exported earlier.</p>
         <div className="row" style={{ justifyContent: "flex-start", marginTop: 0 }}>
           <button type="button" className="btn primary" onClick={onExport}>Export</button>
           <button type="button" className="btn" onClick={() => fileRef.current?.click()}>Import</button>

@@ -1,14 +1,19 @@
-import type { Goal, Map, Routine, RoutineCheck } from "../domain/types";
+import type { DailyCheck, Goal, Map, RemovedItem, ScheduleChange } from "../domain/types";
 import type { Repository } from "./repository";
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 3;
+/** First version that carries Daily goal data; older files may hold legacy routines, which are ignored. */
+const DAILY_VERSION = 3;
+/** Oldest backup version that still imports. */
+const MIN_BACKUP_VERSION = 1;
 
 /** Every table of the database, as plain arrays. */
 export interface DatabaseSnapshot {
   maps: Map[];
   goals: Goal[];
-  routines: Routine[];
-  routineChecks: RoutineCheck[];
+  schedule: ScheduleChange[];
+  checks: DailyCheck[];
+  removed: RemovedItem[];
 }
 
 export interface BackupFile extends DatabaseSnapshot {
@@ -22,6 +27,7 @@ type Rec = Record<string, unknown>;
 const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
 const isStr = (v: unknown): v is string => typeof v === "string";
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+const optBool = (v: unknown) => v === undefined || typeof v === "boolean";
 const optStr = (v: unknown) => v === undefined || isStr(v);
 
 const fail = (error: string): ValidationResult => ({ ok: false, error });
@@ -39,14 +45,30 @@ function checkRows(name: string, rows: unknown, check: (r: Rec) => boolean, key:
   return null;
 }
 
+const isDate = (v: unknown) => isStr(v) && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+function dailyError(input: Rec): string | null {
+  return (
+    checkRows("schedule", input.schedule, (r) =>
+      isStr(r.goalId) && isDate(r.from) &&
+      (r.weekdays === null || (Array.isArray(r.weekdays) && r.weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))),
+      (r) => `${String(r.goalId)}|${String(r.from)}`) ??
+    checkRows("checks", input.checks, (r) => isStr(r.goalId) && isDate(r.date), (r) => `${String(r.goalId)}|${String(r.date)}`) ??
+    checkRows("removed", input.removed, (r) =>
+      isStr(r.goalId) && isStr(r.parentId) && isStr(r.text) && isDate(r.createdDate) && isDate(r.removedDate),
+      (r) => String(r.goalId))
+  );
+}
+
 /** Pure check of an already-parsed JSON value. Never touches storage. */
 export function validateBackup(input: unknown): ValidationResult {
   if (!isRec(input)) return fail("This is not an InfiniteHarada backup file.");
-  if (input.version !== BACKUP_VERSION) {
+  if (!(typeof input.version === "number" && Number.isInteger(input.version) && input.version >= MIN_BACKUP_VERSION && input.version <= BACKUP_VERSION)) {
     return fail(input.version === undefined ? "The file has no version." : `Unsupported backup version ${String(input.version)} (expected ${BACKUP_VERSION}).`);
   }
   if (!isStr(input.exportedAt) || Number.isNaN(Date.parse(input.exportedAt))) return fail('The file has no valid "exportedAt".');
 
+  const hasDaily = input.version >= DAILY_VERSION;
   const err =
     checkRows("maps", input.maps, (r) =>
       isStr(r.id) && isStr(r.title) && (r.mode === "mandala" || r.mode === "freeform") && isStr(r.rootGoalId) && isNum(r.createdAt) && isNum(r.updatedAt),
@@ -54,23 +76,19 @@ export function validateBackup(input: unknown): ValidationResult {
     checkRows("goals", input.goals, (r) =>
       isStr(r.id) && isStr(r.mapId) && (r.parentId === null || isStr(r.parentId)) && isStr(r.text) &&
       isNum(r.slot) && isNum(r.x) && isNum(r.y) && typeof r.done === "boolean" && isStr(r.notes) &&
-      optStr(r.dueDate) && optStr(r.color) && isNum(r.createdAt) && isNum(r.updatedAt),
+      optStr(r.dueDate) && optStr(r.color) && optBool(r.pinned) && optBool(r.collapsed) && isNum(r.createdAt) && isNum(r.updatedAt),
       (r) => String(r.id)) ??
-    checkRows("routines", input.routines, (r) =>
-      isStr(r.id) && isStr(r.goalId) && isStr(r.text) &&
-      Array.isArray(r.weekdays) && r.weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6) &&
-      isNum(r.createdAt) && isNum(r.updatedAt),
-      (r) => String(r.id)) ??
-    checkRows("routineChecks", input.routineChecks, (r) => isStr(r.routineId) && isStr(r.date), (r) => `${String(r.routineId)}|${String(r.date)}`);
+    (hasDaily ? dailyError(input) : null);
   if (err) return fail(err);
 
   return {
     ok: true,
     snapshot: {
       maps: input.maps as Map[],
-      goals: input.goals as Goal[],
-      routines: input.routines as Routine[],
-      routineChecks: input.routineChecks as RoutineCheck[],
+      goals: (input.goals as Goal[]).map((g) => ({ ...g, pinned: g.pinned ?? false, collapsed: g.collapsed ?? false })),
+      schedule: hasDaily ? (input.schedule as ScheduleChange[]) : [],
+      checks: hasDaily ? (input.checks as DailyCheck[]) : [],
+      removed: hasDaily ? (input.removed as RemovedItem[]) : [],
     },
   };
 }

@@ -3,8 +3,8 @@ import { requestPersistOnce } from "./persist";
 import type { Repository } from "./repository";
 
 const WRITES = new Set<string>([
-  "saveMap", "deleteMap", "saveGoal", "saveGoals", "deleteGoals",
-  "saveRoutine", "deleteRoutine", "addCheck", "removeCheck", "replaceAll",
+  "saveMap", "saveMapWithGoals", "deleteMap", "saveGoal", "saveGoals", "deleteGoals",
+  "saveScheduleChange", "addDailyCheck", "removeDailyCheck", "replaceAll",
 ]);
 
 /**

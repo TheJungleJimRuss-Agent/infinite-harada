@@ -2,13 +2,16 @@ import { newId } from "../domain/id";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import type { Repository } from "../data/repository";
 import { isOverdue } from "../domain/due";
-import { isChecked, isScheduledOn } from "../domain/routines";
 import { recomputeFrom, toggleDone } from "../domain/progress";
 import { moveGoal } from "../domain/move";
 import { MAX_CHILDREN, childrenOf } from "../domain/tree";
-import type { Goal, Map, Routine, RoutineCheck } from "../domain/types";
+import type { Goal, Map } from "../domain/types";
 import { DetailsSheet } from "./DetailsSheet";
+import { Dialog } from "./Dialog";
+import { useConvert, type ConvertUndo } from "./useConvert";
 import { navigate, routeHref } from "./useRoute";
+import { useGoalStats } from "./useGoalStats";
+import { useDaily } from "./useDaily";
 import { useToday } from "./useToday";
 import {
   computeVisible, fitView, hitTest, panBy, pinchView, zoomAt,
@@ -44,17 +47,18 @@ interface Editing {
   initial: string;
 }
 
-export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string }) {
+export function CanvasScreen({ repo, mapId, onConverted }: {
+  repo: Repository; mapId: string; onConverted?: (undo: ConvertUndo, to: Map["mode"]) => void;
+}) {
   const [map, setMap] = useState<Map | undefined | null>(null);
   const [goals, setGoals] = useState<Goal[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [size, setSize] = useState<Viewport | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const today = useToday();
-  const [routines, setRoutines] = useState<Routine[]>([]);
-  const [checks, setChecks] = useState<RoutineCheck[]>([]);
-  const [routineTick, bumpRoutines] = useReducer((n: number) => n + 1, 0);
+  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const [, redraw] = useReducer((n: number) => n + 1, 0);
 
   const liftRef = useRef<Lift | null>(null);
@@ -82,37 +86,8 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
     }
     return { byId, index };
   }, [goals]);
-  /** done/total direct children per parent goal, computed once per goals change. */
-  const stats = useMemo(() => {
-    const m = new globalThis.Map<string, { done: number; total: number }>();
-    for (const g of goals) {
-      if (g.parentId === null) continue;
-      const e = m.get(g.parentId) ?? { done: 0, total: 0 };
-      e.total++;
-      if (g.done) e.done++;
-      m.set(g.parentId, e);
-    }
-    return m;
-  }, [goals]);
-  useEffect(() => {
-    let live = true;
-    Promise.all([repo.listRoutines(), repo.listChecks()])
-      .then(([r, c]) => { if (live) { setRoutines(r); setChecks(c); } })
-      .catch((e) => { if (live) setError(String(e?.message ?? e)); });
-    return () => { live = false; };
-  }, [repo, mapId, routineTick]);
-  /** Per goal: routines scheduled today and how many of them are checked. */
-  const routineStats = useMemo(() => {
-    const m = new globalThis.Map<string, { total: number; done: number }>();
-    for (const r of routines) {
-      if (!byId.has(r.goalId) || !isScheduledOn(r, today)) continue;
-      const e = m.get(r.goalId) ?? { total: 0, done: 0 };
-      e.total++;
-      if (isChecked(checks, r.id, today)) e.done++;
-      m.set(r.goalId, e);
-    }
-    return m;
-  }, [routines, checks, byId, today]);
+  const daily = useDaily(repo, goals, fail);
+  const { stats, cards: dailyCards, doneOf } = useGoalStats(goals, daily.snapshot, today);
   const lookup = useCallback((p: string, s: number) => index.get(`${p}:${s}`), [index]);
   const lookupRef = useRef(lookup);
   lookupRef.current = lookup;
@@ -163,7 +138,6 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
   // ---- editing -----------------------------------------------------------
   const editingRef = useRef<Editing | null>(null);
   editingRef.current = editing;
-  const fail = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
 
   const openEditor = useCallback((c: VisibleCell) => {
     const g = c.goalId ? byId.get(c.goalId) : undefined;
@@ -375,6 +349,9 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
     };
   }, [loaded, setView, requestRender]);
 
+  const convert = useConvert({
+    repo, map, goals, onConverted: (u, to) => onConverted?.(u, to), onError: fail,
+  });
   const resetView = () => { if (size) setView(fitView(size)); };
   const zoomButton = (k: number) => {
     const v = viewRef.current;
@@ -396,6 +373,7 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
         <button type="button" className="icon-btn" aria-label="Zoom out" onClick={() => zoomButton(1 / 2)}>−</button>
         <button type="button" className="icon-btn" aria-label="Zoom in" onClick={() => zoomButton(2)}>+</button>
         <button type="button" className="btn" onClick={resetView}>Reset view</button>
+        <button type="button" className="icon-btn" aria-label="Map menu" onClick={() => setMenuOpen(true)}>⋯</button>
       </header>
       {error && <div className="banner" role="alert">Could not save: {error}</div>}
       {map === undefined && <section className="empty"><p>This map no longer exists.</p></section>}
@@ -410,7 +388,8 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
                 left: c.x + gap, top: c.y + gap, width: Math.max(0, c.w - 2 * gap), height: Math.max(0, c.h - 2 * gap),
               };
               const st = c.goalId ? stats.get(c.goalId) : undefined;
-              const isDone = !!g?.done;
+              const card = g ? dailyCards.get(g.id) : undefined;
+              const isDone = !!g && doneOf(g);
               const overdue = !!g && isOverdue(g.dueDate, isDone, today);
               const status = !g ? "none" : isDone ? "done" : overdue ? "overdue" : st ? "progress" : "none";
               const ratio = st ? st.done / st.total : 0;
@@ -446,6 +425,8 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
               style.borderWidth = status === "none" ? 1 : Math.min(4, Math.max(2, c.size * 0.03));
               const btn = Math.min(44, c.size * 0.4);
               const showBtn = c.showText && !hidden && !!g;
+              const showDone = showBtn && card?.kind !== "idle" && card?.kind !== "progress";
+              const dailyChecked = card?.kind === "check" && card.checked;
               if (showBtn) { style.paddingTop = btn * 0.9; style.paddingBottom = btn * 0.5; }
               return (
                 <div
@@ -459,15 +440,15 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
                       {text || placeholder || (c.size >= 40 ? "+" : "")}
                     </span>
                   )}
-                  {showBtn && (
+                  {showDone && (
                     <button
                       type="button"
                       className={`done-btn${isDone ? " on" : ""}`}
                       data-done-btn=""
                       aria-pressed={isDone}
-                      aria-label={isDone ? `Mark "${text || "goal"}" not done` : `Mark "${text || "goal"}" done`}
+                      aria-label={card ? (dailyChecked ? `Uncheck "${text || "goal"}" for today` : `Check "${text || "goal"}" for today`) : isDone ? `Mark "${text || "goal"}" not done` : `Mark "${text || "goal"}" done`}
                       style={{ width: btn, height: btn }}
-                      onClick={() => toggle(g!.id)}
+                      onClick={() => (card ? daily.toggleCheck(g!.id, today) : toggle(g!.id))}
                     >
                       <span className="done-box" style={{ width: btn * 0.6, height: btn * 0.6 }}>
                         {isDone && (
@@ -499,20 +480,6 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
                       <span aria-hidden="true">⚠</span>{c.size >= 120 && " Overdue"}
                     </span>
                   )}
-                  {showBtn && g && routineStats.get(g.id) && (() => {
-                    const rs = routineStats.get(g.id)!;
-                    return (
-                      <span
-                        className={`routine-badge${rs.done === rs.total ? " all" : ""}`}
-                        role="status"
-                        aria-label={`Routines today: ${rs.done} of ${rs.total} done`}
-                        title={`Routines today: ${rs.done} of ${rs.total} done`}
-                        style={{ fontSize: Math.min(16, Math.max(10, c.size * 0.07)) }}
-                      >
-                        <span aria-hidden="true">↻ {rs.done}/{rs.total}</span>
-                      </span>
-                    );
-                  })()}
                   {showBtn && st && (
                     <span className="progress-label" style={{ fontSize: Math.min(20, Math.max(9, c.size * 0.1)) }}>
                       {st.done}/{st.total}
@@ -534,8 +501,21 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
               <span className="label">{liftGoal.text}</span>
             </div>
           )}
+          {menuOpen && (
+            <Dialog title="Map menu" onClose={() => setMenuOpen(false)}>
+              <div className="stack">
+                <p>Free-form removes the limit of 8 children per Goal and shows connector lines.</p>
+                <button type="button" className="btn" onClick={() => { setMenuOpen(false); convert.start(); }}>Convert to Free-form</button>
+              </div>
+              <div className="row"><button type="button" className="btn" onClick={() => setMenuOpen(false)}>Close</button></div>
+            </Dialog>
+          )}
+          {convert.dialogs}
           {detailsId && byId.get(detailsId) && (
-            <DetailsSheet key={detailsId} goal={byId.get(detailsId)!} onSave={saveDetails} repo={repo} onRoutinesChanged={bumpRoutines} onClose={() => setDetailsId(null)} />
+            <DetailsSheet
+              key={detailsId} goal={byId.get(detailsId)!} onSave={saveDetails} onClose={() => setDetailsId(null)}
+              daily={daily.schedule ? { today, schedule: daily.schedule, onSchedule: daily.saveSchedule } : undefined}
+            />
           )}
           {editing && editCell && (
             <CellEditor
@@ -554,8 +534,9 @@ export function CanvasScreen({ repo, mapId }: { repo: Repository; mapId: string 
   );
 }
 
-function CellEditor({ cell, initial, placeholder, onDraft, onCommit, onCancel }: {
-  cell: VisibleCell; initial: string; placeholder: string;
+/** In-place text editor over a cell. `font` overrides the size-derived font size. */
+export function CellEditor({ cell, initial, placeholder, font, onDraft, onCommit, onCancel }: {
+  cell: Pick<VisibleCell, "x" | "y" | "w" | "h" | "size">; font?: number; initial: string; placeholder: string;
   onDraft: (v: string) => void; onCommit: (v: string) => void; onCancel: () => void;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -578,7 +559,7 @@ function CellEditor({ cell, initial, placeholder, onDraft, onCommit, onCancel }:
       style={{
         left: cell.x + inset, top: cell.y + inset,
         width: Math.max(0, cell.w - 2 * inset), height: Math.max(0, cell.h - 2 * inset),
-        fontSize: Math.min(34, Math.max(10, cell.size * 0.14)),
+        fontSize: font ?? Math.min(34, Math.max(10, cell.size * 0.14)),
         borderRadius: Math.min(10, cell.size * 0.08),
       }}
       onChange={(e) => onDraft(e.target.value)}

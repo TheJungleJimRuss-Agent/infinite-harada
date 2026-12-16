@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   MAX_CHILDREN,
+  maxChildren,
   canAddChild,
   childrenOf,
   descendantIds,
@@ -39,6 +40,19 @@ describe("tree/slot logic", () => {
     const goals = [g("r", null), ...kids];
     expect(canAddChild(goals, "r")).toBe(false);
     expect(canAddChild(goals.slice(0, 8), "r")).toBe(true);
+  });
+
+  it("canAddChild is unlimited in free-form", () => {
+    const kids = Array.from({ length: 20 }, (_, i) => g(`k${i}`, "r", i));
+    const goals = [g("r", null), ...kids];
+    expect(canAddChild(goals, "r", "freeform")).toBe(true);
+    expect(canAddChild(goals, "r", "mandala")).toBe(false);
+    expect(canAddChild(goals, "r")).toBe(false);
+  });
+
+  it("maxChildren is 8 for mandala and unlimited for free-form", () => {
+    expect(maxChildren("mandala")).toBe(8);
+    expect(maxChildren("freeform")).toBe(Infinity);
   });
 
   it("hasUniqueSlots detects duplicates and out-of-range slots", () => {

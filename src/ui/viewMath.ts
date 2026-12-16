@@ -40,9 +40,12 @@ export function panBy(v: View, dx: number, dy: number): View {
   return { x: v.x + dx, y: v.y + dy, s: v.s };
 }
 
+export interface ScaleLimits { min: number; max: number }
+const MANDALA_LIMITS: ScaleLimits = { min: MIN_ROOT_PX / WORLD, max: MAX_ROOT_PX / WORLD };
+
 /** Multiplies the scale by k (clamped), keeping the screen point (px, py) fixed. */
-export function zoomAt(v: View, px: number, py: number, k: number): View {
-  const s = Math.min(Math.max(v.s * k, MIN_ROOT_PX / WORLD), MAX_ROOT_PX / WORLD);
+export function zoomAt(v: View, px: number, py: number, k: number, limits: ScaleLimits = MANDALA_LIMITS): View {
+  const s = Math.min(Math.max(v.s * k, limits.min), limits.max);
   const r = s / v.s;
   return { x: px - (px - v.x) * r, y: py - (py - v.y) * r, s };
 }
@@ -50,12 +53,13 @@ export function zoomAt(v: View, px: number, py: number, k: number): View {
 /** Two-finger gesture: scale by the distance ratio, follow the midpoint. */
 export function pinchView(
   v: View, a0: readonly number[], b0: readonly number[], a1: readonly number[], b1: readonly number[],
+  limits: ScaleLimits = MANDALA_LIMITS,
 ): View {
   const d0 = Math.hypot(a0[0] - b0[0], a0[1] - b0[1]);
   const d1 = Math.hypot(a1[0] - b1[0], a1[1] - b1[1]);
   const m0x = (a0[0] + b0[0]) / 2, m0y = (a0[1] + b0[1]) / 2;
   const m1x = (a1[0] + b1[0]) / 2, m1y = (a1[1] + b1[1]) / 2;
-  const z = d0 > 0 && d1 > 0 ? zoomAt(v, m0x, m0y, d1 / d0) : v;
+  const z = d0 > 0 && d1 > 0 ? zoomAt(v, m0x, m0y, d1 / d0, limits) : v;
   return panBy(z, m1x - m0x, m1y - m0y);
 }
 
