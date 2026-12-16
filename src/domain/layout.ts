@@ -122,14 +122,54 @@ export function computeLayout(goals: readonly Goal[], rootId: string): globalThi
     prev = r;
   }
 
-  // Pass 4: positions, shifting a pinned Goal's whole branch.
+  // Pass 4: positions, shifting a pinned Goal's whole branch. From depth 2 on, a card is pulled
+  // along its ray from its parent as far in as it can go without touching a placed card, so
+  // children of a small parent are not stranded on the shared ring radius.
+  const CELL = CARD_W + 2 * GAP;
+  const grid = new globalThis.Map<string, N[]>();
+  const placed = new globalThis.Map<N, Point>();
+  const key = (cx: number, cy: number) => `${cx},${cy}`;
+  const free = (n: N, p: Point): boolean => {
+    const { w, h } = cardSize(n.depth);
+    const cx = Math.floor(p.x / CELL), cy = Math.floor(p.y / CELL);
+    for (let ix = cx - 1; ix <= cx + 1; ix++) for (let iy = cy - 1; iy <= cy + 1; iy++) {
+      for (const m of grid.get(key(ix, iy)) ?? []) {
+        const q = placed.get(m)!, s2 = cardSize(m.depth);
+        const gap = GAP * Math.min(depthScale(n.depth), depthScale(m.depth));
+        if (Math.abs(p.x - q.x) < (w + s2.w) / 2 + gap && Math.abs(p.y - q.y) < (h + s2.h) / 2 + gap) return false;
+      }
+    }
+    return true;
+  };
+  const put = (n: N, p: Point) => {
+    placed.set(n, p);
+    const k = key(Math.floor(p.x / CELL), Math.floor(p.y / CELL));
+    const l = grid.get(k);
+    if (l) l.push(n); else grid.set(k, [n]);
+    out.set(n.g.id, p);
+  };
   const shift = new globalThis.Map<N, Point>([[rootN, { x: 0, y: 0 }]]);
-  for (const n of order) {
+  // Shallow cards are placed first, so deeper ones compact against every card above them.
+  const byDepthOrder = [...order].sort((a, b) => a.depth - b.depth);
+  for (const n of byDepthOrder) {
     const base: Point = { x: n.r * Math.sin(n.mid), y: -n.r * Math.cos(n.mid) };
     let off = n.parent ? shift.get(n.parent)! : { x: 0, y: 0 };
     if (n.g.pinned && n.parent) off = { x: n.g.x - base.x, y: n.g.y - base.y };
     shift.set(n, off);
-    out.set(n.g.id, { x: base.x + off.x, y: base.y + off.y });
+    let pos: Point = { x: base.x + off.x, y: base.y + off.y };
+    if (n.depth >= 2 && !n.g.pinned) {
+      // Offset from the parent's final position along the original parent-to-child vector.
+      const pp = placed.get(n.parent!)!;
+      const pb = { x: n.parent!.r * Math.sin(n.parent!.mid) + shift.get(n.parent!)!.x, y: -n.parent!.r * Math.cos(n.parent!.mid) + shift.get(n.parent!)!.y };
+      const vx = pos.x - pb.x, vy = pos.y - pb.y;
+      for (let t = 0.2; t <= 8; t += 0.05) {
+        const cand = { x: pp.x + vx * t, y: pp.y + vy * t };
+        if (free(n, cand)) { pos = cand; break; }
+        if (t >= 1 && t < 1.05) pos = { x: pp.x + vx, y: pp.y + vy };
+      }
+      shift.set(n, { x: pos.x - base.x, y: pos.y - base.y });
+    }
+    put(n, pos);
   }
   return out;
 }
