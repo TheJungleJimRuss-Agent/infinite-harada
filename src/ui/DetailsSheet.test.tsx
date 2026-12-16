@@ -1,0 +1,62 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { DexieRepository, HaradaDB } from "../data/dexieRepository";
+import type { Goal } from "../domain/types";
+import { DetailsSheet } from "./DetailsSheet";
+
+afterEach(cleanup);
+
+const base: Goal = {
+  id: "g1", mapId: "m1", parentId: null, text: "Run a marathon", slot: 0, x: 0, y: 0,
+  done: false, notes: "", createdAt: 1, updatedAt: 1,
+};
+
+describe("DetailsSheet", () => {
+  it("saves notes, due date and color through the repository and they persist", async () => {
+    const repo = new DexieRepository(new HaradaDB("sheet-test-1"));
+    await repo.saveGoal(base);
+    const onClose = vi.fn();
+    const user = userEvent.setup();
+    render(<DetailsSheet goal={base} onSave={(g) => void repo.saveGoals([g])} onClose={onClose} />);
+
+    await user.type(screen.getByLabelText("Notes"), "Train 4x a week");
+    fireEvent.change(screen.getByLabelText("Due date"), { target: { value: "2027-05-01" } });
+    await user.click(screen.getByRole("radio", { name: "Mint" }));
+    expect(screen.getByRole("radio", { name: "Mint" }).getAttribute("aria-checked")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(onClose).toHaveBeenCalled();
+    await vi.waitFor(async () => {
+      const saved = await repo.getGoal("g1");
+      expect(saved?.notes).toBe("Train 4x a week");
+      expect(saved?.dueDate).toBe("2027-05-01");
+      expect(saved?.color).toBe("mint");
+    });
+  });
+
+  it("clears the due date and color", async () => {
+    const goal = { ...base, dueDate: "2020-01-01", color: "rose", notes: "x" };
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    render(<DetailsSheet goal={goal} onSave={onSave} onClose={() => {}} />);
+    expect((screen.getByLabelText("Due date") as HTMLInputElement).value).toBe("2020-01-01");
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    await user.click(screen.getByRole("radio", { name: "No fill" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    const saved = onSave.mock.calls[0][0] as Goal;
+    expect("dueDate" in saved).toBe(false);
+    expect("color" in saved).toBe(false);
+    expect(saved.notes).toBe("x");
+  });
+
+  it("discards edits on Cancel", async () => {
+    const onSave = vi.fn();
+    const user = userEvent.setup();
+    render(<DetailsSheet goal={base} onSave={onSave} onClose={() => {}} />);
+    await user.type(screen.getByLabelText("Notes"), "nope");
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onSave).not.toHaveBeenCalled();
+  });
+});
