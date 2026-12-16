@@ -11,8 +11,6 @@
   --waffle: #f2c97c;
   --waffle-pocket: rgb(140 80 20 / 0.28);
   --butter: #fff0a6;
-  --prog-pale: #c8ccee;
-  --prog-strong: #4650b0;
   --prog-low: #e8c21a;
   --prog-high: #7cb518;
   --done: #2e7d32;
@@ -40,8 +38,6 @@
     --waffle: #6a4620;
     --waffle-pocket: rgb(0 0 0 / 0.4);
     --butter: #7a6420;
-    --prog-pale: #3b4078;
-    --prog-strong: #aab2f6;
     --prog-low: #f2d24b;
     --prog-high: #9be15d;
     --done: #6cc070;
@@ -246,7 +242,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .cal-day.blank { visibility: hidden; border: 0; }
 .cal-day.complete { background: var(--done); border-color: var(--done); color: var(--done-ink); }
 .cal-day.missed { background: var(--fill-rose); }
-.cal-day.pending { border: 2px dashed var(--prog-strong); }
+.cal-day.pending { border: 2px dashed var(--prog-low); }
 .cal-day.notdue, .cal-day.future { color: var(--ink-soft); background: transparent; border-style: dashed; opacity: 0.7; }
 .cal-day.none { color: var(--ink-soft); }
 .cal-day.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -275,7 +271,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .cal-day { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
 .cal-day.today { border-color: var(--accent); border-width: 2px; font-weight: 700; }
 .cal-day.picked { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
-.cal-dot { min-width: 20px; padding: 0 4px; border-radius: 10px; font-size: 0.7rem; line-height: 18px; color: var(--ink); background: var(--prog-pale); }
+.cal-dot { min-width: 20px; padding: 0 4px; border-radius: 10px; font-size: 0.7rem; line-height: 18px; color: var(--ink); background: color-mix(in srgb, var(--prog-low) 45%, var(--surface)); }
 .cal-day.done .cal-dot { background: var(--done); color: var(--done-ink); }
 .cal-day.overdue .cal-dot { background: var(--danger); color: var(--accent-ink); }
 .cal-panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
