@@ -80,7 +80,54 @@ describe("DetailsSheet Daily", () => {
   });
 });
 
+describe("DetailsSheet Date schedule", () => {
+  it("switches to specific dates, multi-selects across months and writes a Date schedule from today", async () => {
+    const onSchedule = vi.fn();
+    const user = userEvent.setup();
+    render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} daily={{ today: "2026-12-16", schedule: [], onSchedule }} />);
+    await user.click(screen.getByRole("checkbox", { name: "Daily goal" }));
+    await user.click(screen.getByRole("radio", { name: "Specific dates" }));
+    expect(screen.queryByRole("group", { name: "Days" })).toBeNull();
+    expect((screen.getByRole("button", { name: "Save" }) as HTMLButtonElement).disabled).toBe(true);
+    await user.click(screen.getByRole("button", { name: "2026-12-20" }));
+    await user.click(screen.getByRole("button", { name: "Next month" }));
+    await user.click(screen.getByRole("button", { name: "2027-01-03" }));
+    await user.click(screen.getByRole("button", { name: "Remove 2026-12-20" }));
+    await user.click(screen.getByRole("button", { name: "Previous month" }));
+    await user.click(screen.getByRole("button", { name: "2026-12-24" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSchedule).toHaveBeenCalledWith({ goalId: "g1", from: "2026-12-16", weekdays: [], dates: ["2026-12-24", "2027-01-03"] });
+  });
+
+  it("reopens a Date schedule in dates mode, and switching back to weekdays writes a weekday entry", async () => {
+    const onSchedule = vi.fn();
+    const user = userEvent.setup();
+    const log: ScheduleChange[] = [{ goalId: "g1", from: "2026-12-01", weekdays: [], dates: ["2026-12-20"] }];
+    render(<DetailsSheet goal={base} onSave={() => {}} onClose={() => {}} daily={{ today: "2026-12-16", schedule: log, onSchedule }} />);
+    expect(screen.getByRole("radio", { name: "Specific dates" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByRole("button", { name: "2026-12-20" }).getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSchedule).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("radio", { name: "Weekdays" }));
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSchedule).toHaveBeenCalledWith({ goalId: "g1", from: "2026-12-16", weekdays: [0, 1, 2, 3, 4, 5, 6] });
+  });
+});
+
 describe("Today", () => {
+  it("shows a Date-scheduled goal on its date with its Checklist and not on other dates", async () => {
+    await seed("mandala", [goal("r", null, 0, { text: "Plan" }), goal("a", "r", 0, { text: "Book" })], []);
+    await repo.saveGoals([goal("q", null, 1, { text: "Other day" })]);
+    await repo.saveScheduleChange({ goalId: "r", from: "2000-01-01", weekdays: [], dates: [today] });
+    await repo.saveScheduleChange({ goalId: "q", from: "2000-01-01", weekdays: [], dates: ["2000-02-02"] });
+    const user = userEvent.setup();
+    render(<TodayScreen repo={repo} />);
+    const group = await screen.findByRole("group", { name: "Plan" });
+    expect(screen.queryByRole("group", { name: "Other day" })).toBeNull();
+    await user.click(within(group).getByRole("checkbox", { name: "Book" }));
+    await waitFor(async () => expect(await repo.listDailyChecks("a")).toEqual([{ goalId: "a", date: today }]));
+  });
+
   it("lists due Daily goals by Map and checks an item with one tap, persisting it", async () => {
     await seed("mandala", [goal("r", null, 0, { text: "Morning" }), goal("a", "r", 0, { text: "Stretch" }), goal("b", "r", 1, { text: "Water" })], ["r"]);
     const user = userEvent.setup();

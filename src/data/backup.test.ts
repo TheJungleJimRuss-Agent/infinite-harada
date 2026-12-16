@@ -20,7 +20,7 @@ const valid = () => ({
 });
 
 describe("validateBackup versions and new fields", () => {
-  it("BACKUP_VERSION is 3", () => expect(BACKUP_VERSION).toBe(3));
+  it("BACKUP_VERSION is 4", () => expect(BACKUP_VERSION).toBe(4));
   it("imports an old backup with legacy routines and ignores them", () => {
     const old = { version: 2, exportedAt: "2026-01-01T00:00:00.000Z", maps: [map], goals: [goal, goal2],
       routines: [{ id: "r1", goalId: "g2", text: "run", weekdays: [1, 3], createdAt: 1, updatedAt: 1 }],
@@ -36,6 +36,29 @@ describe("validateBackup versions and new fields", () => {
   });
   it("imports a malformed legacy routines field in an old backup without complaint", () => {
     expect(validateBackup({ ...valid(), version: 2, schedule: undefined, checks: undefined, removed: undefined, routines: "junk" }).ok).toBe(true);
+  });
+  it("round-trips a Date schedule through export and import", async () => {
+    const src = fresh();
+    await src.saveMap(map);
+    await src.saveGoals([goal, goal2]);
+    const dated = { goalId: "g2", from: "2026-01-01", weekdays: [], dates: ["2026-01-05", "2026-01-09"] };
+    await src.saveScheduleChange(dated);
+    const parsed = validateBackup(JSON.parse(JSON.stringify(await buildBackup(src))));
+    if (!parsed.ok) throw new Error(parsed.error);
+    expect(parsed.snapshot.schedule).toEqual([dated]);
+  });
+  it("accepts weekday and date entries together, rejects malformed dates", () => {
+    const dated = { goalId: "g2", from: "2026-01-01", weekdays: [], dates: ["2026-01-05"] };
+    expect(validateBackup({ ...valid(), schedule: [sched, dated] }).ok).toBe(true);
+    expect(validateBackup({ ...valid(), schedule: [{ ...dated, dates: ["soon"] }] }).ok).toBe(false);
+    expect(validateBackup({ ...valid(), schedule: [{ ...dated, dates: "2026-01-05" }] }).ok).toBe(false);
+    expect(validateBackup({ ...valid(), schedule: [{ ...dated, weekdays: [1] }] }).ok).toBe(false); // mixed shape
+    expect(validateBackup({ ...valid(), schedule: [{ ...dated, weekdays: null }] }).ok).toBe(false);
+  });
+  it("imports a v3 backup with only weekday entries", () => {
+    const r = validateBackup({ ...valid(), version: 3 });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.snapshot.schedule).toEqual([sched]);
   });
   it("imports a v1 backup and fills pinned/collapsed defaults", () => {
     const r = validateBackup({ ...valid(), version: 1 });

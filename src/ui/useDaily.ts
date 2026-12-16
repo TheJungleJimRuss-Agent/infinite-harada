@@ -37,9 +37,9 @@ export function useDaily(repo: Repository, goals: readonly Goal[], onError: (e: 
     (has ? repo.removeDailyCheck(goalId, date) : repo.addDailyCheck({ goalId, date })).catch((e) => { apply(has); errRef.current(e); });
   }, [repo]);
 
-  const saveSchedule = useCallback((change: ScheduleChange) => {
+  const saveSchedule = useCallback((change: ScheduleChange): Promise<void> => {
     setData((d) => d && { ...d, schedule: [...d.schedule.filter((c) => !(c.goalId === change.goalId && c.from === change.from)), change] });
-    repo.saveScheduleChange(change).catch((e) => errRef.current(e));
+    return repo.saveScheduleChange(change).catch((e) => { errRef.current(e); throw e; });
   }, [repo]);
 
   return { snapshot, schedule: data?.schedule, toggleCheck, saveSchedule };

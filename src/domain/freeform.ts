@@ -1,7 +1,7 @@
 import { recomputeFrom } from "./progress";
-import { canAddChild, childrenOf, descendantIds } from "./tree";
+import { canAddChild, childrenOf, descendantIds, firstFreeSlot } from "./tree";
 import type { Point } from "./layout";
-import type { Goal } from "./types";
+import type { Goal, Map } from "./types";
 
 /**
  * A new, empty Free-form child of `parentId`, or null when the parent is missing.
@@ -84,4 +84,15 @@ export function collapsedRollups(
     out.set(g.id, { done: ids.filter((i) => done.has(i)).length, total: ids.length });
   }
   return out;
+}
+
+/** A new child Goal of `parentId` named `text` for the Map's mode, or null when the parent is missing or full. */
+export function newChild(map: Map, goals: readonly Goal[], parentId: string, text: string, id: string, now: number): Goal | null {
+  if (!goals.some((g) => g.id === parentId) || !canAddChild(goals, parentId, map.mode)) return null;
+  if (map.mode === "freeform") {
+    const g = newFreeformChild(goals, parentId, map.id, id, now);
+    return g && { ...g, text };
+  }
+  const slot = firstFreeSlot(childrenOf(goals, parentId));
+  return slot === null ? null : { id, mapId: map.id, parentId, text, slot, x: 0, y: 0, done: false, notes: "", createdAt: now, updatedAt: now };
 }

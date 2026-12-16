@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearPins, collapsedRollups, moveSubtree, newFreeformChild, planDelete, setCollapsed } from "./freeform";
+import { clearPins, collapsedRollups, moveSubtree, newChild, newFreeformChild, planDelete, setCollapsed } from "./freeform";
 import { computeLayout } from "./layout";
 import type { Goal } from "./types";
 
@@ -153,3 +153,20 @@ describe("collapse", () => {
   });
 });
 
+
+describe("newChild", () => {
+  const map = (mode: "mandala" | "freeform") => ({ id: "m", title: "t", mode, rootGoalId: "r", createdAt: 1, updatedAt: 1 });
+  it("fills the first free Mandala slot with the text and refuses a full or missing parent", () => {
+    let goals = [goal("r", null)];
+    const c = newChild(map("mandala"), goals, "r", "Run", "c0", 5)!;
+    expect(c).toMatchObject({ id: "c0", parentId: "r", text: "Run", slot: 0, done: false, createdAt: 5 });
+    for (let i = 0; i < 8; i++) goals = [...goals, newChild(map("mandala"), goals, "r", "x", `k${i}`, 1)!];
+    expect(newChild(map("mandala"), goals, "r", "x", "z", 1)).toBeNull();
+    expect(newChild(map("mandala"), goals, "nope", "x", "z", 1)).toBeNull();
+  });
+  it("adds Free-form children without a limit", () => {
+    let goals = [goal("r", null)];
+    for (let i = 0; i < 12; i++) goals = [...goals, newChild(map("freeform"), goals, "r", "x", `k${i}`, 1)!];
+    expect(goals).toHaveLength(13);
+  });
+});

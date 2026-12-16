@@ -1,7 +1,8 @@
 import type { DailyCheck, Goal, Map, RemovedItem, ScheduleChange } from "../domain/types";
 import type { Repository } from "./repository";
 
-export const BACKUP_VERSION = 3;
+export const BACKUP_VERSION = 4;
+/** Version 4 adds Date schedule entries (`dates` on a Schedule entry). */
 /** First version that carries Daily goal data; older files may hold legacy routines, which are ignored. */
 const DAILY_VERSION = 3;
 /** Oldest backup version that still imports. */
@@ -51,7 +52,8 @@ function dailyError(input: Rec): string | null {
   return (
     checkRows("schedule", input.schedule, (r) =>
       isStr(r.goalId) && isDate(r.from) &&
-      (r.weekdays === null || (Array.isArray(r.weekdays) && r.weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))),
+      (r.weekdays === null || (Array.isArray(r.weekdays) && r.weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6))) &&
+      (r.dates === undefined || (Array.isArray(r.weekdays) && r.weekdays.length === 0 && Array.isArray(r.dates) && r.dates.every(isDate))),
       (r) => `${String(r.goalId)}|${String(r.from)}`) ??
     checkRows("checks", input.checks, (r) => isStr(r.goalId) && isDate(r.date), (r) => `${String(r.goalId)}|${String(r.date)}`) ??
     checkRows("removed", input.removed, (r) =>

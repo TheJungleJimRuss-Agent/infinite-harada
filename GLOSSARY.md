@@ -53,7 +53,7 @@ Folding a Free-form Goal so its descendants are hidden; it still shows its progr
 _Avoid_: Hide, minimize
 
 **Daily goal**:
-A Goal marked to be completed on every day of its Schedule. Its Checklist must be fully checked for the day to be a Complete day. A Daily goal may sit inside another Daily goal.
+A Goal marked to be completed on each day of its Schedule, which is either repeating weekdays or specific dates. Its Checklist must be fully checked for the day to be a Complete day. A Daily goal may sit inside another Daily goal.
 _Avoid_: Routine (the old separate recurring item, now removed), habit
 
 **Checklist**:
@@ -65,8 +65,20 @@ Ticking one Checklist item for one date. On a child of a Daily goal it replaces 
 _Avoid_: Check-off, tick (those name the gesture)
 
 **Schedule**:
-The weekdays on which a Daily goal is due; all seven by default. Changes are dated, so past days are judged by the Schedule in effect then.
+When a Daily goal is due: either weekdays (all seven by default) or one or more specific dates, never both. Changes are dated, so past days are judged by the Schedule in effect then.
 _Avoid_: Recurrence, frequency
+
+**Date schedule**:
+A Schedule made of specific dates, for a Goal to be done on those days only. A date that passes unfinished stays missed (it does not roll over) and can still be checked late. It has no Streak.
+_Avoid_: One-off, scheduled day (a due date is a different thing)
+
+**Due date**:
+An optional "finish by" date on a Goal, completed with the Goal's normal done state and overdue once passed. Not part of a Schedule.
+_Avoid_: Deadline
+
+**Calendar**:
+The page showing a month grid across all Maps with Goals due or scheduled on each day. A day can be opened to complete its Goals or add a new Goal scheduled for it. Daily goals on a weekday Schedule are not shown.
+_Avoid_: Planner, agenda
 
 **Complete day**:
 A date on which a Daily goal was due and every item of its Checklist is checked. Dates when it was not due are skipped, neither complete nor missed.

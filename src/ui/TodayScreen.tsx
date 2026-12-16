@@ -7,8 +7,8 @@ import { useDaily } from "./useDaily";
 import { useToday } from "./useToday";
 
 /** One Checklist: ordinary items are checkboxes; nested Daily goals are read-only and expand to their own Checklist. */
-function Checklist({ snap, goalId, today, onToggle }: {
-  snap: DailySnapshot; goalId: string; today: string; onToggle: (id: string) => void;
+export function Checklist({ snap, goalId, today, onToggle, locked = false }: {
+  snap: DailySnapshot; goalId: string; today: string; onToggle: (id: string) => void; locked?: boolean;
 }) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   return (
@@ -31,14 +31,14 @@ function Checklist({ snap, goalId, today, onToggle }: {
                   <span className="daily-meta">{p.checked}/{p.total} <span aria-hidden="true">{expanded ? "▾" : "▸"}</span></span>
                 </button>
               </div>
-              {expanded && <div className="nested-list"><Checklist snap={snap} goalId={item.id} today={today} onToggle={onToggle} /></div>}
+              {expanded && <div className="nested-list"><Checklist snap={snap} goalId={item.id} today={today} onToggle={onToggle} locked={locked} /></div>}
             </li>
           );
         }
         return (
           <li key={item.id}>
             <label className={`daily-row${checked ? " checked" : ""}`}>
-              <input type="checkbox" checked={checked} onChange={() => onToggle(item.id)} />
+              <input type="checkbox" checked={checked} disabled={locked} onChange={() => onToggle(item.id)} />
               <span className="daily-text">{name}</span>
             </label>
           </li>

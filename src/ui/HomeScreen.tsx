@@ -90,6 +90,7 @@ export function HomeScreen({ repo }: { repo: Repository }) {
       <header className="bar">
         <h1>InfiniteHarada</h1>
         <a className="btn today-link" href={routeHref.today}>Today</a>
+        <a className="btn today-link" href={routeHref.calendar}>Calendar</a>
         <a className="btn today-link" href={routeHref.stats}>Stats</a>
         <a className="icon-btn" href={routeHref.settings} aria-label="Settings">⚙</a>
       </header>

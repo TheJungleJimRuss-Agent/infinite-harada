@@ -54,9 +54,30 @@ export function isDailyNow(log: readonly ScheduleChange[], goalId: string): bool
   return !!latest && latest.weekdays !== null;
 }
 
+/** Whether a Schedule entry is a Date schedule. */
+export const isDateSchedule = (c: ScheduleChange | undefined): boolean => !!c && c.weekdays !== null && !!c.dates;
+
+/** The Streaks of a goal, or null when its Schedule now is a Date schedule (no Streak). */
+export function streakOrNull(s: DailySnapshot, goalId: string, today: string): Streaks | null {
+  return isDateSchedule(scheduleAt(s.schedule, goalId, today)) ? null : streaks(s, goalId, today);
+}
+
+/**
+ * Schedule entries that make a Date schedule's picked dates due, including past ones.
+ * Reuses the `from` of the existing Date entry (so it is replaced, and removed dates stop
+ * being due); adds an earlier entry when a picked date precedes that `from`.
+ */
+export function dateScheduleChanges(goalId: string, today: string, last: ScheduleChange | undefined, dates: readonly string[]): ScheduleChange[] {
+  const base = isDateSchedule(last) ? last!.from : today;
+  const earliest = [...dates].sort()[0];
+  const entry = (from: string): ScheduleChange => ({ goalId, from, weekdays: [], dates: [...dates] });
+  return earliest && earliest < base ? [entry(base), entry(earliest)] : [entry(base)];
+}
+
 export function isDue(s: Pick<DailySnapshot, "schedule">, goalId: string, date: string): boolean {
   const entry = scheduleAt(s.schedule, goalId, date);
-  return !!entry && entry.weekdays !== null && entry.weekdays.includes(weekdayOf(date));
+  if (!entry || entry.weekdays === null) return false;
+  return entry.dates ? entry.dates.includes(date) : entry.weekdays.includes(weekdayOf(date));
 }
 
 /** Direct children that existed on `date` (current and deleted), in display order. */

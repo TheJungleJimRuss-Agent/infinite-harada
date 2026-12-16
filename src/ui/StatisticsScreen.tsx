@@ -92,7 +92,7 @@ export function StatisticsScreen({ repo }: { repo: Repository }) {
                   <a className="stats-row" href={routeHref.statsGoal(r.id)}>
                     <div className="stats-name"><span>{r.name}</span><span className="daily-meta">{r.mapTitle}</span></div>
                     <div className="stats-nums">
-                      <span><b>{r.streak.current}</b> day streak</span>
+                      {r.streak && <span><b>{r.streak.current}</b> day streak</span>}
                       <span><b>{percent(r.rate)}</b> all time</span>
                     </div>
                   </a>

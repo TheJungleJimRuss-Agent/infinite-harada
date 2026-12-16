@@ -1,20 +1,22 @@
 import { useState } from "react";
 import { SWATCHES } from "../domain/colors";
-import { isDailyNow } from "../domain/daily";
+import { dateScheduleChanges, isDailyNow, isDateSchedule } from "../domain/daily";
 import { isValidDueDate } from "../domain/due";
 import { ALL_WEEKDAYS, WEEKDAY_LONG, WEEKDAY_SHORT } from "../domain/dates";
 import type { Goal, ScheduleChange } from "../domain/types";
+import { DatePicker } from "./DatePicker";
 import { Dialog } from "./Dialog";
 
 /** What the sheet needs to offer the Daily toggle: today's date, this goal's Schedule log and a writer. */
-export interface DailyControl { today: string; schedule: readonly ScheduleChange[]; onSchedule: (c: ScheduleChange) => void }
+export interface DailyControl { today: string; schedule: readonly ScheduleChange[]; onSchedule: (c: ScheduleChange) => void | Promise<void> }
 
-/** The weekdays a Daily goal had last (latest non-off entry), or every day. */
-function lastWeekdays(log: readonly ScheduleChange[], goalId: string): number[] {
+/** The latest non-off Schedule entry of a Daily goal. */
+function lastEntry(log: readonly ScheduleChange[], goalId: string): ScheduleChange | undefined {
   let best: ScheduleChange | undefined;
   for (const c of log) if (c.goalId === goalId && c.weekdays !== null && (!best || c.from >= best.from)) best = c;
-  return best?.weekdays ?? ALL_WEEKDAYS;
+  return best;
 }
+const sameList = <T,>(a: readonly T[], b: readonly T[]) => a.length === b.length && a.every((x) => b.includes(x));
 
 /** Notes, due date and fill color for one goal. Bottom sheet on phones, centered dialog on desktop. */
 export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1, onUnpin, onToggleCollapse, daily }: {
@@ -33,9 +35,15 @@ export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1,
   const [color, setColor] = useState(goal.color ?? "");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const wasDaily = daily ? isDailyNow(daily.schedule, goal.id) : false;
-  const wasDays = daily ? lastWeekdays(daily.schedule, goal.id) : ALL_WEEKDAYS;
+  const last = daily ? lastEntry(daily.schedule, goal.id) : undefined;
+  const wasDate = isDateSchedule(last);
+  const wasDays = last && !wasDate ? last.weekdays ?? ALL_WEEKDAYS : ALL_WEEKDAYS;
+  const wasDates = last?.dates ?? [];
   const [isDaily, setIsDaily] = useState(wasDaily);
   const [days, setDays] = useState<number[]>(wasDays);
+  const [byDate, setByDate] = useState(wasDate);
+  const [dates, setDates] = useState<string[]>(wasDates);
+  const needDates = isDaily && byDate && dates.length === 0;
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? (cur.length > 1 ? cur.filter((x) => x !== d) : cur) : [...cur, d].sort()));
 
   const save = () => {
@@ -44,9 +52,13 @@ export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1,
     if (color) next.color = color; else delete next.color;
     onSave(next);
     if (daily) {
-      const sameDays = days.length === wasDays.length && days.every((d) => wasDays.includes(d));
-      if (isDaily !== wasDaily || (isDaily && !sameDays)) {
-        daily.onSchedule({ goalId: goal.id, from: daily.today, weekdays: isDaily ? [...days] : null });
+      const same = byDate ? wasDate && sameList(dates, wasDates) : !wasDate && sameList(days, wasDays);
+      if (isDaily !== wasDaily || (isDaily && !same)) {
+        const changes = isDaily && byDate
+          ? dateScheduleChanges(goal.id, daily.today, last, dates)
+          : [{ goalId: goal.id, from: daily.today, weekdays: isDaily ? [...days] : null }];
+        // Failures are already reported by the Daily hook's error handler.
+        for (const c of changes) void Promise.resolve(daily.onSchedule(c)).catch(() => {});
       }
     }
     onClose();
@@ -91,6 +103,13 @@ export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1,
               Daily goal
             </label>
             {isDaily && (
+              <div className="weekday-row" role="radiogroup" aria-label="Schedule kind">
+                <button type="button" role="radio" aria-checked={!byDate} className="btn" onClick={() => setByDate(false)}>Weekdays</button>
+                <button type="button" role="radio" aria-checked={byDate} className="btn" onClick={() => setByDate(true)}>Specific dates</button>
+              </div>
+            )}
+            {isDaily && byDate && <DatePicker value={dates} onChange={setDates} start={dates[0] ?? daily!.today} />}
+            {isDaily && !byDate && (
               <div className="weekday-row" role="group" aria-label="Days">
                 {WEEKDAY_SHORT.map((label, d) => (
                   <button
@@ -100,7 +119,7 @@ export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1,
                 ))}
               </div>
             )}
-            <p className="hint">{isDaily ? "Its sub-goals become a checklist to tick each day." : "Turn on to tick this goal (or its sub-goals) every day."}</p>
+            <p className="hint">{needDates ? "Pick at least one date." : isDaily ? "Its sub-goals become a checklist to tick each day." : "Turn on to tick this goal (or its sub-goals) every day."}</p>
           </div>
         )}
         {onToggleCollapse && (
@@ -123,7 +142,7 @@ export function DetailsSheet({ goal, onSave, onClose, onDelete, deleteCount = 1,
       </div>
       <div className="row">
         <button type="button" className="btn" onClick={onClose}>Cancel</button>
-        <button type="button" className="btn primary" onClick={save}>Save</button>
+        <button type="button" className="btn primary" disabled={needDates} onClick={save}>Save</button>
       </div>
     </Dialog>
   );

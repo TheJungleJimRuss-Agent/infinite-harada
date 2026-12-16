@@ -37,8 +37,10 @@ export interface ScheduleChange {
   goalId: string;
   /** local YYYY-MM-DD */
   from: string;
-  /** subset of 0-6, or null for off */
+  /** subset of 0-6, or null for off. A Date schedule entry keeps this `[]` so it still counts as on. */
   weekdays: number[] | null;
+  /** Date schedule: due on exactly these local YYYY-MM-DD dates (and `weekdays` is `[]`). Absent = weekday Schedule. */
+  dates?: string[];
 }
 
 /** One ticked Checklist item for one date. */

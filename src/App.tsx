@@ -6,6 +6,7 @@ import { SettingsScreen } from "./ui/SettingsScreen";
 import { PwaPrompts } from "./pwa/PwaPrompts";
 import { GoalStatsScreen } from "./ui/GoalStatsScreen";
 import { StatisticsScreen } from "./ui/StatisticsScreen";
+import { CalendarScreen } from "./ui/CalendarScreen";
 import { TodayScreen } from "./ui/TodayScreen";
 import { useRoute } from "./ui/useRoute";
 
@@ -24,6 +25,7 @@ function Screens({ repo }: { repo: Repository }) {
     route.name === "map" ? <MapScreen repo={repo} mapId={route.id} /> :
     route.name === "settings" ? <SettingsScreen repo={repo} /> :
     route.name === "today" ? <TodayScreen repo={repo} /> :
+    route.name === "calendar" ? <CalendarScreen repo={repo} /> :
     route.name === "stats" ? <StatisticsScreen repo={repo} /> :
     route.name === "statsGoal" ? <GoalStatsScreen repo={repo} goalId={route.id} /> :
     <HomeScreen repo={repo} />;

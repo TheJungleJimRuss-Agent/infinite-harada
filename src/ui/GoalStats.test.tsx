@@ -92,6 +92,17 @@ describe("Goal statistics", () => {
     expect(tile("Current streak").getByText(/^0/)).toBeTruthy();
   });
 
+  it("hides Streak for a Date schedule but keeps rates", async () => {
+    await seed([goal("r", null, 0), goal("a", "r", 0)]);
+    await repo.saveScheduleChange({ goalId: "r", from: ago(6), weekdays: [], dates: [ago(2), today] });
+    await check("a", 2);
+    render(<App repo={repo} />);
+    await screen.findByRole("group", { name: "All time" });
+    expect(screen.queryByRole("group", { name: "Current streak" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Best streak" })).toBeNull();
+    expect(tile("All time").getByText(/^100%/)).toBeTruthy();
+  });
+
   it("locks not-due and future days with a reason", async () => {
     // due only on the weekday of two days ago: yesterday is not due
     await seed([goal("r", null, 0), goal("a", "r", 0)], [weekdayOf(ago(2))]);

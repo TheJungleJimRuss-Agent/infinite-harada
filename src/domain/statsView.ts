@@ -1,5 +1,5 @@
 import { addDays, weekdayOf } from "./dates";
-import { completionRate, heatmapValue, isDailyNow, streaks, type DailySnapshot, type Rate, type Streaks } from "./daily";
+import { completionRate, heatmapValue, isDailyNow, streakOrNull, type DailySnapshot, type Rate, type Streaks } from "./daily";
 import type { Map } from "./types";
 
 export interface HeatCell {
@@ -33,7 +33,7 @@ export function heatmapWeeks(s: DailySnapshot, today: string, weeks = 53): HeatC
   return out;
 }
 
-export interface GoalStatRow { id: string; name: string; mapTitle: string; streak: Streaks; rate: Rate }
+export interface GoalStatRow { id: string; name: string; mapTitle: string; /** Null for a Date schedule: it has no Streak. */ streak: Streaks | null; rate: Rate }
 
 /** Every goal that is Daily now (top-level or nested), with its current Streak and all-time rate. */
 export function goalStatRows(s: DailySnapshot, maps: readonly Map[], today: string): GoalStatRow[] {
@@ -46,7 +46,7 @@ export function goalStatRows(s: DailySnapshot, maps: readonly Map[], today: stri
       id: g.id,
       name: g.text || (map && g.id === map.rootGoalId ? map.title : "Untitled goal"),
       mapTitle: map?.title ?? "",
-      streak: streaks(s, g.id, today),
+      streak: streakOrNull(s, g.id, today),
       rate: completionRate(s, g.id, "all", today),
     });
   }

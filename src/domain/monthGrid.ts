@@ -4,6 +4,9 @@ import { canEditCheck, checklist, dayStatus, isDue, type DailySnapshot, type Day
 /** "YYYY-MM" of a date key. */
 export const monthOf = (date: string): string => date.slice(0, 7);
 
+/** "December 2026" for a "YYYY-MM" month. */
+export const monthTitle = (m: string): string => new Date(m + "-01T00:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" });
+
 /** The month `n` months from `month` ("YYYY-MM"). */
 export function shiftMonth(month: string, n: number): string {
   const [y, m] = month.split("-").map(Number);

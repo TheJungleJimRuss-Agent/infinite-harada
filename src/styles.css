@@ -247,3 +247,27 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .break-list { list-style: none; margin: 0 0 16px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .break-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 .break-tag { font-size: 0.8rem; color: var(--ink-soft); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin-left: 6px; }
+
+.date-picker { display: flex; flex-direction: column; gap: 6px; }
+.date-picker-nav { display: flex; align-items: center; justify-content: space-between; }
+.date-picker-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.date-picker-head { font-size: 0.75rem; opacity: 0.7; }
+.date-picker-day { min-height: 44px; border: 1px solid var(--border, currentColor); border-radius: 8px; background: transparent; color: inherit; }
+.date-picker-day[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.date-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+.btn[role="radio"][aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+/* Calendar */
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+.cal-nav h2 { margin: 0; font-size: 1.1rem; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 0 16px; }
+.cal-head { text-align: center; color: var(--ink-soft); font-size: 0.8rem; }
+.cal-day { min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 2px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.cal-day.today { border-color: var(--accent); border-width: 2px; font-weight: 700; }
+.cal-day.picked { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); }
+.cal-dot { min-width: 20px; padding: 0 4px; border-radius: 10px; font-size: 0.7rem; line-height: 18px; color: var(--ink); background: var(--prog-pale); }
+.cal-day.done .cal-dot { background: var(--done); color: var(--done-ink); }
+.cal-day.overdue .cal-dot { background: var(--danger); color: var(--accent-ink); }
+.cal-panel h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.cal-entry .daily-meta { margin: 0 0 4px; }
+.cal-flag { color: var(--danger); font-weight: 700; }

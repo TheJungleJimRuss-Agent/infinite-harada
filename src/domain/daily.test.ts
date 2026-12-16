@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   breakdown, canEditCheck, checklist, completionRate, dayProgress, dayStatus, heatmapValue,
-  isDailyNow, isDue, isItemChecked, overallDayStatus, overallStreaks, scheduleAt, streaks,
+  dateScheduleChanges, isDailyNow, isDue, isItemChecked, overallDayStatus, overallStreaks, scheduleAt, streakOrNull, streaks,
   type DailySnapshot,
 } from "./daily";
 import { addDays, parseDateKey } from "./dates";
@@ -228,5 +228,71 @@ describe("breakdown", () => {
       { id: "a", text: "Read", removed: false, required: 4, checked: 3, missed: 1 },
       { id: "x", text: "Old", removed: true, required: 3, checked: 1, missed: 2 },
     ]);
+  });
+});
+
+describe("Date schedule", () => {
+  const dated = (goalId: string, dates: string[], from = "2026-12-01"): ScheduleChange => ({ goalId, from, weekdays: [], dates });
+  const D1 = "2026-12-14", D2 = "2026-12-16";
+
+  it("is due only on its dates", () => {
+    const s = snap({ goals: [goal("d", null)], schedule: [dated("d", [D1, D2])] });
+    expect(isDue(s, "d", D1)).toBe(true);
+    expect(isDue(s, "d", "2026-12-15")).toBe(false);
+    expect(isDue(s, "d", D2)).toBe(true);
+    expect(isDailyNow(s.schedule, "d")).toBe(true);
+  });
+  it("with no children is one tick; children form the Checklist", () => {
+    const s = snap({ goals: [goal("d", null), goal("a", "d"), goal("b", "d")], schedule: [dated("d", [D1]), dated("x", [D1])] });
+    expect(checklist(s, "d", D1).map((i) => i.id)).toEqual(["a", "b"]);
+    const solo = snap({ goals: [goal("x", null)], schedule: [dated("x", [D1])] });
+    expect(checklist(solo, "x", D1).map((i) => i.kind)).toEqual(["self"]);
+  });
+  it("a missed date stays missed, a late Check completes it, a future date cannot be checked", () => {
+    const s = snap({ goals: [goal("d", null)], schedule: [dated("d", [D1, "2026-12-20"])] });
+    expect(dayStatus(s, "d", D1, "2026-12-16")).toBe("missed");
+    expect(dayStatus(s, "d", "2026-12-15", "2026-12-16")).toBe("none");
+    expect(canEditCheck(s, "d", "d", D1, "2026-12-16")).toBe(true);
+    expect(canEditCheck(s, "d", "d", "2026-12-20", "2026-12-16")).toBe(false);
+    const late = snap({ ...s, checks: chk("d", D1) });
+    expect(dayStatus(late, "d", D1, "2026-12-16")).toBe("complete");
+  });
+  it("appears in the overall day status only on its dates", () => {
+    const s = snap({ goals: [goal("d", null)], schedule: [dated("d", [D1])] });
+    expect(overallDayStatus(s, D1, D2)).toBe("missed");
+    expect(overallDayStatus(s, "2026-12-15", D2)).toBe("none");
+  });
+  it("a kind switch is dated: past days keep the old Schedule", () => {
+    const s = snap({ goals: [goal("d", null)], schedule: [on("d", "2026-12-01", [1]), dated("d", ["2026-12-22"], "2026-12-16")] });
+    expect(isDue(s, "d", MON)).toBe(true);
+    expect(isDue(s, "d", "2026-12-21")).toBe(false);
+    expect(isDue(s, "d", "2026-12-22")).toBe(true);
+  });
+  it("a nested Date-scheduled child is derived inside its Daily parent", () => {
+    const s = snap({ goals: [goal("p", null), goal("c", "p")], schedule: [on("p"), dated("c", [D1])] });
+    expect(checklist(s, "p", D1).map((i) => i.kind)).toEqual(["nested"]);
+    expect(checklist(s, "p", "2026-12-15")).toEqual([]); // child not due: skipped, as for weekdays
+  });
+});
+
+describe("dateScheduleChanges", () => {
+  const apply = (log: ScheduleChange[], cs: ScheduleChange[]) => [...log.filter((c) => !cs.some((n) => n.goalId === c.goalId && n.from === c.from)), ...cs];
+  it("makes a picked past date due and keeps today's picks due", () => {
+    const cs = dateScheduleChanges("g", MON, undefined, ["2026-12-10", MON]);
+    const log = apply([], cs);
+    expect(isDue({ schedule: log }, "g", "2026-12-10")).toBe(true);
+    expect(isDue({ schedule: log }, "g", MON)).toBe(true);
+    expect(isDue({ schedule: log }, "g", "2026-12-11")).toBe(false);
+  });
+  it("removing a date from an existing Date schedule stops it being due", () => {
+    const first = apply([], dateScheduleChanges("g", MON, undefined, ["2026-12-20", "2026-12-22"]));
+    const last = scheduleAt(first, "g", "2026-12-22");
+    const next = apply(first, dateScheduleChanges("g", "2026-12-16", last, ["2026-12-22"]));
+    expect(isDue({ schedule: next }, "g", "2026-12-20")).toBe(false);
+    expect(isDue({ schedule: next }, "g", "2026-12-22")).toBe(true);
+  });
+  it("streakOrNull is null for a Date schedule", () => {
+    const schedule: ScheduleChange[] = [{ goalId: "g", from: MON, weekdays: [], dates: [MON] }];
+    expect(streakOrNull({ goals: [], checks: [], schedule, removed: [] }, "g", MON)).toBeNull();
   });
 });

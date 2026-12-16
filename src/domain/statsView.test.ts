@@ -47,6 +47,15 @@ describe("goalStatRows", () => {
     expect(rows[0].streak).toEqual({ current: 0, best: 0 });
     expect(percent(rows[0].rate)).toBe("0%");
   });
+  it("keeps rate but has no Streak for a Date-scheduled goal", () => {
+    const sn = snap([]);
+    sn.schedule = [{ goalId: "r", from: "2026-12-01", weekdays: [], dates: ["2026-12-10", today] }, { goalId: "n", from: "2026-12-01", weekdays: all }];
+    sn.checks = [{ goalId: "a", date: "2026-12-10" }, { goalId: "n", date: "2026-12-10" }];
+    const rows = goalStatRows(sn, [map], today);
+    expect(rows[0].streak).toBeNull();
+    expect(rows[0].rate).toEqual({ complete: 1, required: 1, rate: 1 });
+    expect(rows[1].streak).not.toBeNull();
+  });
   it("shows a dash when nothing was required yet", () => {
     expect(percent({ complete: 0, required: 0, rate: null })).toBe("–");
   });

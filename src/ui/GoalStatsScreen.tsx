@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Repository } from "../data/repository";
-import { breakdown, checklist, completionRate, isItemChecked, isDailyNow, streaks, type DailySnapshot } from "../domain/daily";
+import { breakdown, checklist, completionRate, isItemChecked, isDailyNow, streakOrNull, type DailySnapshot } from "../domain/daily";
 import { calendarState, lockReason, monthGrid, monthOf, shiftMonth, type CalendarState } from "../domain/monthGrid";
 import { percent } from "../domain/statsView";
 import type { Goal, Map } from "../domain/types";
@@ -42,7 +42,7 @@ export function GoalStatsScreen({ repo, goalId }: { repo: Repository; goalId: st
   const stats = useMemo(() => {
     if (!snap || !known) return null;
     return {
-      streak: streaks(snap, goalId, today),
+      streak: streakOrNull(snap, goalId, today),
       rates: ([7, 30, "all"] as const).map((w) => completionRate(snap, goalId, w, today)),
       rows: breakdown(snap, goalId, today),
     };
@@ -65,8 +65,8 @@ export function GoalStatsScreen({ repo, goalId }: { repo: Repository; goalId: st
         <>
           <p className="today-date">{map?.title}{!isDailyNow(snap.schedule, goalId) && " · Daily is off"}</p>
           <section className="stats-tiles" aria-label="Goal overview">
-            <Tile label="Current streak" value={`${stats.streak.current}`} unit="days" />
-            <Tile label="Best streak" value={`${stats.streak.best}`} unit="days" />
+            {stats.streak && <Tile label="Current streak" value={`${stats.streak.current}`} unit="days" />}
+            {stats.streak && <Tile label="Best streak" value={`${stats.streak.best}`} unit="days" />}
             <Tile label="Last 7 days" value={percent(stats.rates[0])} />
             <Tile label="Last 30 days" value={percent(stats.rates[1])} />
             <Tile label="All time" value={percent(stats.rates[2])} />
